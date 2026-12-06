@@ -25,6 +25,7 @@ export function useModelos() {
   }, [msgs])
 }
 
+export const linkPesquisa = (token: string) => `${window.location.origin}/pesquisa/${token}`
 const primeiro = (nome: string | null | undefined) => (nome || '').trim().split(' ')[0]
 const abrirWhats = (tel: string | null | undefined, texto: string) => window.open(linkWhatsApp(tel, texto), '_blank')
 
@@ -339,11 +340,16 @@ export function AbaNps() {
   useEffect(() => { carregar() }, [carregar])
 
   async function enviarPesquisa(x: ParaEnviar) {
+    const token = crypto.randomUUID()
+    // abre o WhatsApp antes de gravar, para o navegador não bloquear a janela
     abrirWhats(x.telefone, modelo('Pesquisa de satisfação',
-      'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. De 0 a 10, quanto você recomendaria a clínica para um amigo ou familiar?',
-      { paciente: primeiro(x.nome) }))
-    const { error } = await supabase.from('pesquisas_satisfacao').insert({ paciente_id: x.paciente_id, atendimento_id: x.atendimento_id, profissional_id: x.profissional_id })
-    if (error) toast(erroMsg(error), 'erro'); else { toast('Pesquisa enviada. Quando o paciente responder, registre a nota.'); carregar() }
+      'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Queremos saber como foi seu atendimento. Responda em 10 segundos pelo link: {link}',
+      { paciente: primeiro(x.nome), link: linkPesquisa(token) }))
+    const { error } = await supabase.from('pesquisas_satisfacao').insert({ paciente_id: x.paciente_id, atendimento_id: x.atendimento_id, profissional_id: x.profissional_id, token })
+    if (error) toast(erroMsg(error), 'erro'); else { toast('Pesquisa enviada. A resposta do paciente aparece aqui sozinha.'); carregar() }
+  }
+  async function copiarLink(p: Pesquisa) {
+    try { await navigator.clipboard.writeText(linkPesquisa(p.token)); toast('Link copiado') } catch { toast('Não foi possível copiar', 'erro') }
   }
 
   const aguardando = (pesq || []).filter(p => p.nota == null && p.enviada_em >= addDias(hoje(), -15))
@@ -361,8 +367,8 @@ export function AbaNps() {
   return (
     <>
       <p className="mudo">
-        Alguns dias depois do atendimento ({cad.config?.nps_dias ?? 2}), pergunte de 0 a 10 quanto o paciente recomendaria a clínica.
-        Notas 9–10 recebem o pedido de avaliação no Google; notas até 6 avisam a gestão.
+        Alguns dias depois do atendimento ({cad.config?.nps_dias ?? 2}), envie pelo WhatsApp o link da pesquisa. O paciente responde de 0 a 10 no celular e a nota aparece aqui sozinha.
+        Quem dá 9 ou 10 já recebe na própria página o convite para avaliar no Google; notas até 6 avisam a gestão.
       </p>
       {equipe && (
         <div className="grade-paineis">
@@ -386,7 +392,10 @@ export function AbaNps() {
                 {aguardando.map(p => (
                   <li key={p.id} className="linha-acao">
                     <span><b>{p.pacientes?.nome}</b><span className="mudo pequeno"> · enviada {dataHoraBR(p.enviada_em)}</span></span>
-                    <button className="btn btn-sec btn-peq" onClick={() => setNota(p)}>Registrar nota</button>
+                    <span className="linha-botoes">
+                      <button className="btn btn-sec btn-peq" onClick={() => copiarLink(p)} title="Copiar o link da pesquisa para reenviar">🔗 Link</button>
+                      <button className="btn btn-sec btn-peq" onClick={() => setNota(p)} title="Se o paciente respondeu por mensagem em vez do link">Registrar nota</button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -408,7 +417,7 @@ export function AbaNps() {
         <div className="kpis">
           <Kpi rotulo="NPS do mês" valor={nps == null ? '—' : String(nps)} tom={nps == null ? undefined : nps >= 50 ? 'ok' : nps < 0 ? 'erro' : undefined} sub="de −100 a 100 · acima de 75 é excelente" />
           <Kpi rotulo="Respostas" valor={String(doMes.length)} sub={`${enviadasMes} pesquisa(s) enviada(s)`} />
-          <Kpi rotulo="Promotores (9–10)" valor={String(prom)} sub={`${doMes.filter(p => p.pediu_avaliacao).length} convidado(s) a avaliar no Google`} />
+          <Kpi rotulo="Promotores (9–10)" valor={String(prom)} sub={`${doMes.filter(p => p.pediu_avaliacao).length} clicaram em avaliar no Google`} />
           <Kpi rotulo="Detratores (0–6)" valor={String(detr)} tom={detr ? 'erro' : undefined} />
         </div>
         {porProf.length > 1 && <p className="pequeno">{porProf.map(x => `${x.id ? nomeUsuario(x.id) : '—'}: NPS ${x.nps} (${x.n})`).join(' · ')}</p>}
@@ -417,7 +426,7 @@ export function AbaNps() {
             {doMes.map(p => (
               <li key={p.id}>
                 <Badge tom={p.nota! >= 9 ? 'ok' : p.nota! >= 7 ? 'neutro' : 'erro'}>{p.nota}</Badge>{' '}
-                <b>{p.pacientes?.nome}</b>{p.comentario && <> — “{p.comentario}”</>}
+                <b>{p.pacientes?.nome}</b>{p.comentario && <> — “{p.comentario}”</>}{p.respondida_pelo_link && <span className="mudo pequeno"> · pelo link</span>}
                 <span className="mudo pequeno"> · {p.profissional_id ? nomeUsuario(p.profissional_id) : ''}</span>
                 {equipe && <> <button className="link pequeno" onClick={() => setNota(p)}>editar</button></>}
               </li>

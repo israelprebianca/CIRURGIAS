@@ -344,6 +344,8 @@ export interface Pesquisa {
   comentario: string | null
   respondida_em: string | null
   pediu_avaliacao: boolean
+  token: string
+  respondida_pelo_link: boolean
   usuario_id: string | null
   pacientes?: { nome: string; telefone: string | null } | null
 }

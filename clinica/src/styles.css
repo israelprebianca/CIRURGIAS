@@ -318,3 +318,16 @@ textarea { resize: vertical; }
 .chip-nota.nota-promotor:not(.chip-on) { border-color: #a8dcc0; }
 .pre-simples { white-space: pre-wrap; font-family: inherit; font-size: 13px; background: var(--surface2); padding: 10px; border-radius: 8px; margin: 0; }
 .input-peq { min-height: 32px; padding: 4px 8px; max-width: 170px; }
+
+/* ---------- Pesquisa pública ---------- */
+.pesquisa-caixa { max-width: 520px; margin: 16px; }
+.pesquisa-caixa h1 { font-size: 22px; margin: 0; }
+.nps-escala { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.nps-n { aspect-ratio: 1; min-height: 36px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); font-weight: 700; font-size: 15px; cursor: pointer; color: var(--text); padding: 0; }
+.nps-d { border-color: #f2b8b5; } .nps-m { border-color: #f0d79a; } .nps-p { border-color: #a8dcc0; }
+.nps-on.nps-d { background: #c0392b; border-color: #c0392b; color: #fff; }
+.nps-on.nps-m { background: #d4a017; border-color: #d4a017; color: #fff; }
+.nps-on.nps-p { background: #1e8e5a; border-color: #1e8e5a; color: #fff; }
+.nps-legenda { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); }
+.erro-texto { color: var(--err); margin: 0; }
+@media (max-width: 420px) { .nps-escala { grid-template-columns: repeat(6, 1fr); } }

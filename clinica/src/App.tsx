@@ -16,6 +16,7 @@ import { Perfil } from './pages/Perfil'
 import { Planos } from './pages/Planos'
 import { Rastreio } from './pages/Rastreio'
 import { Marketing } from './pages/Marketing'
+import { PesquisaPublica } from './pages/PesquisaPublica'
 import type { Papel } from './types'
 import type { ReactNode } from 'react'
 
@@ -64,6 +65,9 @@ function Rotas() {
 }
 
 export default function App() {
+  // Página pública da pesquisa de satisfação (paciente, sem login)
+  const pesquisa = window.location.pathname.match(/^\/pesquisa\/([^/]+)/)
+  if (pesquisa) return <ToastProvider><PesquisaPublica token={pesquisa[1]} /></ToastProvider>
   return (
     <BrowserRouter>
       <ToastProvider>
