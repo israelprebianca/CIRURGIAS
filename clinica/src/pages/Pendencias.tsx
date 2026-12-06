@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
+import { BotaoExportar } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { Pendencia, StatusPendencia } from '../types'
 import { Anexos } from '../components/Anexos'
@@ -222,7 +223,7 @@ export function MinhasPendencias({ limite }: { limite?: number }) {
 type Aba = 'minhas' | 'pedidas' | 'abertas' | 'resolvidas' | 'todas'
 
 export function Pendencias() {
-  const { session, eh, profissionais, cad } = useApp()
+  const { session, eh, profissionais, cad, nomeUsuario } = useApp()
   const toast = useToast()
   const uid = session!.user.id
   const [params, setParams] = useSearchParams()
@@ -280,7 +281,16 @@ export function Pendencias() {
     <div>
       <div className="pagina-cab">
         <h1>Pendências</h1>
-        <button className="btn" onClick={() => setNova(true)}>+ Nova pendência</button>
+        <div className="linha-botoes">
+          <BotaoExportar nome={`pendencias-${aba}`} linhas={filtrada} colunas={[
+            ['Criada em', p => dataHoraBR(p.created_at)], ['Tipo', p => p.tipo], ['Para', p => nomeUsuario(p.profissional_id)],
+            ['Paciente', p => p.paciente_nome], ['Telefone', p => p.paciente_tel], ['Descrição', p => p.descricao],
+            ['Prioridade', p => p.prioridade], ['Prazo', p => dataBR(p.prazo)], ['Status', p => STATUS_PENDENCIA[p.status]],
+            ['Pedida por', p => nomeUsuario(p.criado_por)], ['Resolvida em', p => dataHoraBR(p.resolvido_em)],
+            ['Resolvida por', p => p.resolvido_por ? nomeUsuario(p.resolvido_por) : ''], ['Resposta', p => p.resposta],
+          ]} />
+          <button className="btn" onClick={() => setNova(true)}>+ Nova pendência</button>
+        </div>
       </div>
       <div className="abas abas-rolagem">
         {abas.map(([a, r]) => (

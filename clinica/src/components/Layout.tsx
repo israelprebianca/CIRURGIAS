@@ -11,6 +11,7 @@ const MENU: Item[] = [
   { to: '/', rotulo: 'Início', icone: '🏠', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/atendimentos', rotulo: 'Atendimentos', icone: '🩺', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/pendencias', rotulo: 'Pendências', icone: '📌', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
+  { to: '/marketing', rotulo: 'Leads e marketing', icone: '📣', papeis: ['gestor', 'financeiro', 'secretaria'] },
   { to: '/rastreio', rotulo: 'Rastreio', icone: '🔁', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/planos', rotulo: 'Planos', icone: '📋', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/cirurgias', rotulo: 'Cirurgias', icone: '🏥', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },

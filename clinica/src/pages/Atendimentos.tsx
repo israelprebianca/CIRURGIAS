@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
+import { BotaoExportar, num, type ColunaExport } from '../components/Exportar'
 import { useApp, valorSugerido } from '../app-context'
 import type { Atendimento, Categoria, Paciente, Plano, TipoAtendimento } from '../types'
 import { Badge, Campo, Carregando, Modal, Vazio, confirmar, lerValor, useToast, valorTexto } from '../components/ui'
@@ -109,7 +110,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
     }
     if (tipo === 'plano') {
       const pl = planos.find(x => x.id === planoId)
-      if (pl && pl.restantes === 0 && !window.confirm('Este plano não tem mais consultas disponíveis. Lançar mesmo assim?')) return
+      if (pl && pl.restantes === 0 && !window.confirm('Este plano não tem mais consultas/sessões disponíveis. Lançar mesmo assim?')) return
     }
     setSalvando(true)
     const registros = linhas.map(l => {
@@ -172,7 +173,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
               </button>
             ))}
           </div>
-          {planos.length > 0 && tipo !== 'plano' && <p className="mudo pequeno" style={{ marginTop: 6 }}>Este paciente tem plano de acompanhamento ativo. Se a consulta é do plano, escolha o plano acima.</p>}
+          {planos.length > 0 && tipo !== 'plano' && <p className="mudo pequeno" style={{ marginTop: 6 }}>Este paciente tem plano de acompanhamento ativo. Se a consulta ou sessão é do plano, escolha o plano acima.</p>}
         </section>
 
         <section>
@@ -291,7 +292,18 @@ export function Atendimentos() {
           <h1>Atendimentos</h1>
           {secretaria && <p className="mudo">Seus lançamentos de hoje. Confira e corrija antes do fim do dia.</p>}
         </div>
-        <button className="btn" onClick={() => setNovo(true)}>+ Novo atendimento</button>
+        <div className="linha-botoes">
+          <BotaoExportar nome="atendimentos" linhas={lista} colunas={[
+            ['Data', a => dataBR(a.data)], ['Paciente', a => a.pacientes?.nome], ['Procedimento', a => a.descricao],
+            ['Categoria', a => CATEGORIAS[a.categoria]], ['Profissional', a => nomeUsuario(a.profissional_id)],
+            ['Tipo', a => a.tipo === 'convenio' ? (conv.get(a.convenio_id!) || 'Convênio') : a.categoria === 'plano' ? 'Venda de plano' : a.tipo === 'plano' ? 'Consulta de plano' : a.tipo === 'cortesia' ? 'Cortesia' : 'Particular'],
+            ['Valor (R$)', a => num(a.valor)], ['Pagamento', a => a.forma_pagamento ? FORMAS[a.forma_pagamento] : ''], ['Parcelas', a => a.parcelas],
+            ...(veFinanceiro || eh('medico') ? [['Repasse %', (a: Atendimento) => a.repasse_percentual], ['Repasse (R$)', (a: Atendimento) => num(Number(a.valor) * Number(a.repasse_percentual || 0) / 100)]] as ColunaExport<Atendimento>[] : []),
+            ...(veFinanceiro ? [['Lançado por', (a: Atendimento) => nomeUsuario(a.criado_por)]] as ColunaExport<Atendimento>[] : []),
+            ['Observações', a => a.observacoes],
+          ]} />
+          <button className="btn" onClick={() => setNovo(true)}>+ Novo atendimento</button>
+        </div>
       </div>
 
       {!secretaria && (

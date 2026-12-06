@@ -203,7 +203,7 @@ function AbaAuditoria() {
   )
 }
 
-function AbaPlanos() {
+export function AbaPlanos() {
   const [lista, setLista] = useState<PlanoModelo[]>([])
   const carregar = useCallback(async () => {
     const { data } = await supabase.from('planos_modelo').select('*').order('ordem').order('nome')
@@ -212,11 +212,11 @@ function AbaPlanos() {
   useEffect(() => { carregar() }, [carregar])
   return (
     <>
-      <p className="mudo">Modelos que a secretária escolhe na hora de vender: o sistema preenche nome, consultas, data de fim (pela duração) e valor. Tudo pode ser ajustado na venda.</p>
+      <p className="mudo">Modelos que a secretária escolhe na hora de vender: o sistema preenche nome, consultas/sessões, data de fim (pela duração) e valor. Tudo pode ser ajustado na venda. Vale para acompanhamento e para pacotes de procedimento, como <b>PRP — 3 sessões</b>.</p>
       <ListaEditavel tabela="planos_modelo" linhas={lista as never} onMudou={carregar} colunas={[
         { campo: 'nome', rotulo: 'Nome do plano', obrigatorio: true },
         { campo: 'descricao', rotulo: 'O que inclui' },
-        { campo: 'qtd_consultas', rotulo: 'Consultas', tipo: 'numero', largura: 100, obrigatorio: true },
+        { campo: 'qtd_consultas', rotulo: 'Consultas/sessões', tipo: 'numero', largura: 100, obrigatorio: true },
         { campo: 'duracao_dias', rotulo: 'Duração (dias)', tipo: 'numero', largura: 120, obrigatorio: true },
         { campo: 'valor', rotulo: 'Valor (R$)', tipo: 'dinheiro', largura: 120 },
         { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 80, padrao: 0 },

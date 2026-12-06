@@ -141,6 +141,7 @@ textarea { resize: vertical; }
 .modal-fundo { position: fixed; inset: 0; background: rgba(20,20,18,.45); z-index: 100; display: grid; place-items: center; padding: 16px; }
 .modal { background: var(--surface); border-radius: 14px; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 .modal-largo { max-width: 860px; }
+.modal-largo:has(.tabela-edit) { max-width: min(1200px, 96vw); }
 .modal-cab { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
 .modal-cab h2 { margin: 0; font-size: 17px; }
 .modal-corpo { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
@@ -235,6 +236,8 @@ textarea { resize: vertical; }
 .atalho-principal { background: var(--accent); color: #fff; border-color: var(--accent); }
 .atalho kbd { position: absolute; top: 10px; right: 10px; font: 11px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 4px; border: 1px solid currentColor; opacity: .5; }
 .painel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 14px; min-width: 0; }
+.painel-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.painel-cab h2 { margin: 0; }
 .grade-paineis { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; align-items: start; }
 .grade-paineis .painel { margin-bottom: 0; }
 .grade-paineis + .painel, .grade-paineis + .painel + .painel { margin-top: 14px; }

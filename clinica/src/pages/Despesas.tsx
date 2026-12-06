@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
+import { BotaoExportar, num } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { Despesa } from '../types'
 import { Anexos, enviarArquivos } from '../components/Anexos'
@@ -140,7 +141,15 @@ export function Despesas() {
     <div>
       <div className="pagina-cab">
         <h1>Despesas</h1>
-        <button className="btn" onClick={() => setEditar('nova')}>+ Nova despesa</button>
+        <div className="linha-botoes">
+          <BotaoExportar nome={`despesas-${mes}`} linhas={filtrada} colunas={[
+            ['Data', d => dataBR(d.data)], ['Descrição', d => d.descricao], ['Categoria', d => d.categoria], ['Fornecedor', d => d.fornecedor],
+            ['Valor (R$)', d => num(d.valor)], ['Forma de pagamento', d => d.forma_pagamento ? FORMAS[d.forma_pagamento] || d.forma_pagamento : ''],
+            ['Vencimento', d => dataBR(d.vencimento)], ['Paga', d => d.pago], ['Paga em', d => dataBR(d.pago_em)],
+            ['Comprovante anexado', d => comComprovante.has(d.id)], ['Observações', d => d.observacoes],
+          ]} />
+          <button className="btn" onClick={() => setEditar('nova')}>+ Nova despesa</button>
+        </div>
       </div>
 
       {aPagar.length > 0 && (

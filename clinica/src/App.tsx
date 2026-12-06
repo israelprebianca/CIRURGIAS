@@ -15,6 +15,7 @@ import { Configuracoes } from './pages/Configuracoes'
 import { Perfil } from './pages/Perfil'
 import { Planos } from './pages/Planos'
 import { Rastreio } from './pages/Rastreio'
+import { Marketing } from './pages/Marketing'
 import type { Papel } from './types'
 import type { ReactNode } from 'react'
 
@@ -48,6 +49,7 @@ function Rotas() {
         <Route path="pendencias" element={<Pendencias />} />
         <Route path="planos" element={<Planos />} />
         <Route path="rastreio" element={<Rastreio />} />
+        <Route path="marketing" element={<Restrito papeis={['gestor', 'financeiro', 'secretaria']}><Marketing /></Restrito>} />
         <Route path="cirurgias" element={<Cirurgias />} />
         <Route path="notas-fiscais" element={<Restrito papeis={['gestor', 'financeiro', 'secretaria']}><NotasFiscais /></Restrito>} />
         <Route path="mensagens" element={<Mensagens />} />

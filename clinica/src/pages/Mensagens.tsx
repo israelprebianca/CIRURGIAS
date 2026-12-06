@@ -5,7 +5,7 @@ import type { Mensagem } from '../types'
 import { Campo, Carregando, Modal, Vazio, confirmar, useToast } from '../components/ui'
 import { erroMsg, linkWhatsApp, norm } from '../util'
 
-function Editor({ m, categorias, onClose, onSalvo }: { m: Partial<Mensagem>; categorias: string[]; onClose: () => void; onSalvo: () => void }) {
+function Editor({ m, categorias, podeExcluir, onClose, onSalvo }: { m: Partial<Mensagem>; categorias: string[]; podeExcluir: boolean; onClose: () => void; onSalvo: () => void }) {
   const toast = useToast()
   const [f, setF] = useState({ categoria: m.categoria || '', titulo: m.titulo || '', texto: m.texto || '', ordem: m.ordem ?? 0, ativo: m.ativo ?? true })
   async function salvar() {
@@ -22,7 +22,7 @@ function Editor({ m, categorias, onClose, onSalvo }: { m: Partial<Mensagem>; cat
   }
   return (
     <Modal titulo={m.id ? 'Editar mensagem' : 'Nova mensagem'} onClose={onClose} largo
-      rodape={<>{m.id && <button className="btn btn-sec" onClick={excluir}>Excluir</button>}<button className="btn" onClick={salvar}>Salvar</button></>}>
+      rodape={<>{m.id && podeExcluir && <button className="btn btn-sec" onClick={excluir}>Excluir</button>}<button className="btn" onClick={salvar}>Salvar</button></>}>
       <div className="grade-2">
         <Campo rotulo="Categoria">
           <input list="cats-msg" value={f.categoria} onChange={e => setF({ ...f, categoria: e.target.value })} />
@@ -49,6 +49,7 @@ export function Mensagens() {
   const { eh } = useApp()
   const toast = useToast()
   const gestor = eh('gestor')
+  const editor = eh('gestor', 'secretaria')
   const [lista, setLista] = useState<Mensagem[] | null>(null)
   const [cat, setCat] = useState('')
   const [busca, setBusca] = useState('')
@@ -62,7 +63,7 @@ export function Mensagens() {
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
-  const visiveis = (lista || []).filter(m => m.ativo || gestor)
+  const visiveis = (lista || []).filter(m => m.ativo || editor)
   const categorias = useMemo(() => [...new Set(visiveis.map(m => m.categoria))], [visiveis])
   const t = norm(busca.trim())
   const filtrada = visiveis.filter(m => (!cat || m.categoria === cat) && (!t || norm(m.titulo + ' ' + m.texto).includes(t)))
@@ -93,9 +94,9 @@ export function Mensagens() {
       <div className="pagina-cab">
         <div>
           <h1>Mensagens de WhatsApp</h1>
-          <p className="mudo">Respostas prontas para apresentar o Dr. Israel e responder objeções.</p>
+          <p className="mudo">Respostas prontas para apresentar o Dr. Israel e responder objeções.{editor && ' Clique em “Editar modelo” para mudar o texto de qualquer mensagem.'}</p>
         </div>
-        {gestor && <button className="btn" onClick={() => setEditar({})}>+ Nova mensagem</button>}
+        {editor && <button className="btn" onClick={() => setEditar({ categoria: cat })}>+ Nova mensagem</button>}
       </div>
       <div className="filtros">
         <Campo rotulo="Nome do paciente"><input value={nome} placeholder="Entra no lugar de {paciente}" onChange={e => setNome(e.target.value)} /></Campo>
@@ -118,13 +119,13 @@ export function Mensagens() {
               <div className="linha-botoes">
                 <button className="btn btn-sec btn-peq" onClick={() => usar(m, 'copiar')}>📋 Copiar</button>
                 <button className="btn btn-ok btn-peq" onClick={() => usar(m, 'whats')}>💬 Abrir no WhatsApp</button>
-                {gestor && <button className="btn btn-sec btn-peq" onClick={() => setEditar(m)}>✏️ Editar</button>}
+                {editor && <button className="btn btn-sec btn-peq" onClick={() => setEditar(m)}>✏️ Editar modelo</button>}
               </div>
             </div>
           ))}
         </div>
       )}
-      {editar && <Editor m={editar} categorias={categorias} onClose={() => setEditar(null)} onSalvo={carregar} />}
+      {editar && <Editor m={editar} categorias={categorias} podeExcluir={gestor} onClose={() => setEditar(null)} onSalvo={carregar} />}
     </div>
   )
 }

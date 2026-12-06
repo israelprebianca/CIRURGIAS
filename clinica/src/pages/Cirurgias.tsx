@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
+import { BotaoExportar } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { Cirurgia, Etapa, Paciente, ProcCirurgico } from '../types'
 import { Anexos } from '../components/Anexos'
@@ -386,6 +387,16 @@ export function Cirurgias() {
         </div>
         <div className="linha-botoes">
           <input className="busca-curta" placeholder="Buscar paciente…" value={busca} onChange={e => setBusca(e.target.value)} />
+          <BotaoExportar nome="cirurgias" linhas={filtrada} colunas={[
+            ['Paciente', c => c.pacientes?.nome], ['Telefone', c => c.pacientes?.telefone], ['Procedimentos', c => c.procedimentos.map(p => (p.codigo ? p.codigo + ' ' : '') + p.nome).join(' + ')],
+            ['Médico', c => nomeUsuario(c.medico_id)], ['Tipo', c => c.tipo === 'convenio' ? conv.get(c.convenio_id!) : 'Particular'],
+            ['Carteirinha', c => c.carteirinha], ['Hospital', c => cad.hospitais.find(h => h.id === c.hospital_id)?.nome],
+            ['Etapa', c => ETAPAS.find(e => e.id === c.etapa)?.rotulo], ['Prioridade', c => c.prioridade], ['CID', c => c.cid],
+            ['Enviado ao convênio', c => dataBR(c.enviado_convenio_em)], ['Protocolo', c => c.protocolo], ['Senha', c => c.senha_autorizacao],
+            ['Autorizada em', c => dataBR(c.autorizada_em)], ['Validade autorização', c => dataBR(c.validade_autorizacao)],
+            ['Datas de preferência', c => (c.preferencias?.datas || []).map(dataBR).join(', ')],
+            ['Data da cirurgia', c => dataBR(c.data_cirurgia)], ['Hora', c => c.hora_cirurgia?.slice(0, 5)], ['Observações', c => c.observacoes],
+          ]} />
           <button className="btn btn-sec" onClick={() => setVerEncerradas(v => !v)}>{verEncerradas ? 'Ver em andamento' : 'Realizadas / encerradas'}</button>
           {eh('gestor', 'secretaria', 'medico') && <button className="btn" onClick={() => setAberta('nova')}>+ Nova cirurgia</button>}
         </div>

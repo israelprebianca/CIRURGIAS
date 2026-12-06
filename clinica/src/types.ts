@@ -55,7 +55,28 @@ export interface Paciente {
   email: string | null
   origem_id: string | null
   indicado_por: string | null
+  campanha?: string | null
+  interesse?: string | null
+  situacao_lead?: SituacaoLead
   created_at: string
+}
+
+export type SituacaoLead = 'novo' | 'agendou' | 'sem_interesse'
+
+export interface LeadMarketing {
+  paciente_id: string
+  nome: string
+  telefone: string | null
+  cadastrado_em: string
+  origem: string
+  indicado_por: string | null
+  campanha: string | null
+  interesse: string | null
+  situacao_lead: SituacaoLead
+  primeira_consulta: string | null
+  atendimentos: number
+  faturamento: number | null
+  criado_por: string | null
 }
 
 export type TipoAtendimento = 'particular' | 'convenio' | 'cortesia' | 'plano'

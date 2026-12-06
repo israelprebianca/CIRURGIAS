@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import { BotaoExportar, num } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { NotaFiscal, StatusNF } from '../types'
 import { Anexos } from '../components/Anexos'
@@ -129,6 +130,13 @@ export function NotasFiscais() {
         <h1>Notas fiscais</h1>
         <div className="linha-botoes">
           <input className="busca-curta" placeholder="Buscar paciente ou nº…" value={busca} onChange={e => setBusca(e.target.value)} />
+          <BotaoExportar nome="notas-fiscais" linhas={filtrada} colunas={[
+            ['Paciente', n => n.paciente_nome], ['CPF/CNPJ', n => n.cpf_cnpj], ['E-mail', n => n.email], ['Telefone', n => n.telefone],
+            ['Valor (R$)', n => num(n.valor)], ['Data do atendimento', n => dataBR(n.data_atendimento)], ['Serviço', n => n.descricao_servico],
+            ['Nº NF', n => n.numero_nf], ['Etapa', n => ETAPAS_NF.find(e => e.id === n.status)?.rotulo],
+            ['Solicitada pelo paciente', n => dataBR(n.solicitada_em)], ['Pedida à contabilidade', n => dataBR(n.contabilidade_em)],
+            ['Recebida', n => dataBR(n.recebida_em)], ['Enviada ao paciente', n => dataBR(n.enviada_em)], ['Observações', n => n.observacoes],
+          ]} />
           <button className="btn" onClick={() => setEditar('nova')}>+ Nova solicitação</button>
         </div>
       </div>

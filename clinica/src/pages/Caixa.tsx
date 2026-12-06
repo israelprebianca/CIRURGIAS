@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import { BotaoExportar, num } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { Caixa as TCaixa } from '../types'
 import { Badge, Campo, Carregando, Vazio, lerValor, useToast, valorTexto } from '../components/ui'
@@ -96,7 +97,19 @@ export function Caixa() {
         <>
           <div className="pagina-cab" style={{ marginTop: 24 }}>
             <h2>Conferência (visível só para gestor e financeiro)</h2>
-            <Campo rotulo="Desde"><input type="date" value={de} onChange={e => setDe(e.target.value)} /></Campo>
+            <div className="linha-botoes" style={{ alignItems: 'flex-end' }}>
+              <Campo rotulo="Desde"><input type="date" value={de} onChange={e => setDe(e.target.value)} /></Campo>
+              <BotaoExportar nome="conferencia-caixa" linhas={(dias || []).flatMap(d => CAMPOS.map(([k, r]) => {
+                const inf = d.fechamentos.reduce((s, f) => s + Number(f[k]), 0)
+                return { d, r, lanc: d.lancado[k], inf, tem: d.fechamentos.length > 0 }
+              }))} colunas={[
+                ['Data', x => dataBR(x.d.data)], ['Forma', x => x.r], ['Lançado no sistema (R$)', x => num(x.lanc)],
+                ['Informado no caixa (R$)', x => x.tem ? num(x.inf) : ''], ['Diferença (R$)', x => x.tem ? num(x.inf - x.lanc) : ''],
+                ['Fechado por', x => x.d.fechamentos.map(f => nomeUsuario(f.usuario_id)).join(', ')],
+                ['Conferido', x => x.tem && x.d.fechamentos.every(f => f.conferido)],
+                ['Observações', x => x.d.fechamentos.map(f => f.observacoes).filter(Boolean).join(' | ')],
+              ]} />
+            </div>
           </div>
           {!dias ? <Carregando /> : dias.length === 0 ? <Vazio>Sem movimento no período.</Vazio> : (
             <div className="tabela-wrap">

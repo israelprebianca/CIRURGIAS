@@ -10,11 +10,13 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 | **Tela rápida da secretária**: atalhos (teclas A, P, N, M) e lista "Precisa de ação agora" | Secretária |
 | **Atendimentos**: paciente, profissional, particular/convênio, procedimentos (valor preenchido pela tabela), forma de pagamento | Todos (cada um vê o que pode) |
 | **Minhas pendências** no início de todos os perfis, com status **Pendente / Em resolução / Resolvido**, anexo de arquivo e aviso para quem pediu | Todos |
-| **Planos de acompanhamento**: venda, início e fim, consultas incluídas, consultas usadas, planos padrão e alerta de renovação | Gestor, financeiro, secretária (médico vê os seus) |
+| **Planos de acompanhamento** e pacotes de procedimento (ex.: PRP — 3 sessões): venda, início e fim, consultas incluídas, consultas usadas, planos padrão e alerta de renovação | Gestor, financeiro, secretária (médico vê os seus) |
+| **Leads e marketing**: a secretária cadastra cada contato com o canal (Instagram, Google, Site, Facebook, indicação, rádio…), campanha e interesse; funil contato → agendou → compareceu por canal; planilhas para a agência **sem nome nem telefone** | Gestor, financeiro, secretária (faturamento por canal só gestor/financeiro) |
+| **Exportar planilha** (.csv, abre no Excel/Google Planilhas) em atendimentos, pendências, planos, rastreio, notas fiscais, cirurgias, despesas, conferência de caixa e repasse por profissional | Cada um exporta só o que já pode ver |
 | **Rastreio de pacientes**: particulares sem retorno há 45+ dias, reavaliação pós-procedimento e planos encerrados, com mensagem pronta no WhatsApp e registro de contato | Gestor, financeiro, secretária (médico vê os seus) |
 | **Notas fiscais** em quadro: solicitada pelo paciente → solicitada à contabilidade → recebida → enviada | Gestor, financeiro, secretária |
 | **Cirurgias**: indicação → autorização do convênio → a agendar (com datas de preferência do paciente) → agendada → realizada | Gestor, secretária, médicos |
-| **Mensagens de WhatsApp** para quebrar objeções, incluindo "Quem é o Dr. Israel" | Todos |
+| **Mensagens de WhatsApp** para quebrar objeções, incluindo "Quem é o Dr. Israel". Gestor e secretária editam os modelos | Todos |
 | **Caixa do dia** "às cegas": a secretária informa o que contou e só a gestão vê a diferença | Secretária informa; gestor/financeiro conferem |
 | **Despesas** com **foto da nota/comprovante** (câmera do celular) e contas a pagar | Gestor, financeiro |
 | **Configurações**: procedimentos, exames e valores, valores por convênio, convênios, repasse (padrão 30% clínica / 70% médico), usuários, hospitais, origens, histórico de alterações | Gestor |
@@ -37,8 +39,9 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 3. Nova query → cole `supabase/02_dados_iniciais.sql` → **Run**.
 4. Nova query → cole `supabase/03_planos_e_pendencias.sql` → **Run**.
 5. Nova query → cole `supabase/04_rastreio.sql` → **Run**.
+6. Nova query → cole `supabase/05_marketing_e_mensagens.sql` → **Run**.
 
-> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03` e o `04` em seguida.
+> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03`, o `04` e o `05` em seguida.
 5. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
 6. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
 
@@ -118,3 +121,9 @@ clinica/
 - **Filtros**: motivo, tempo sem vir (até 90, 90 a 180, mais de 180 dias), "só vieram 1 vez" e profissional.
 - **Resultados do mês**: contatos feitos, quantos agendaram e quantos voltaram a consultar.
 - Os prazos (45, 30 e 7 dias) mudam em Configurações → Clínica e repasse.
+
+### Leads e marketing
+- **Cadastro do contato**: menu Leads e marketing → "+ Novo contato". Nome, WhatsApp, **por onde chegou** (obrigatório), campanha/anúncio e o que procura. Pacientes cadastrados na hora do atendimento também entram, com a origem que a secretária escolheu.
+- **Situação**: Novo contato → Agendou → Compareceu (automático quando um atendimento é lançado) ou Não fechou.
+- **Para a agência**: "Resumo por canal", "Por mês e canal" e "Leads (sem nomes)" saem **sem nome e telefone** dos pacientes. O gestor pode marcar "Incluir faturamento na exportação" para a agência ver o retorno por canal.
+- Os canais ficam em Configurações → Origens (dá para criar novos, como "TikTok" ou "Outdoor").

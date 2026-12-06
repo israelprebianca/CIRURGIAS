@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
+import { BotaoExportar } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { ContatoRastreio, Mensagem, MotivoRastreio, RastreioItem, ResultadoContato } from '../types'
 import { Badge, Campo, Carregando, Modal, Vazio, useToast } from '../components/ui'
@@ -162,7 +163,16 @@ export function Rastreio() {
           <h1>Rastreio de pacientes</h1>
           <p className="mudo">Particulares sem retorno há {cad.config?.rastreio_dias ?? 45}+ dias, pós-procedimento há {cad.config?.rastreio_proc_dias ?? 30}+ dias e planos encerrados.</p>
         </div>
-        <input className="busca-curta" placeholder="Buscar paciente…" value={busca} onChange={e => setBusca(e.target.value)} />
+        <div className="linha-botoes">
+          <input className="busca-curta" placeholder="Buscar paciente…" value={busca} onChange={e => setBusca(e.target.value)} />
+          <BotaoExportar nome="rastreio" linhas={filtrada} colunas={[
+            ['Paciente', i => i.nome], ['Telefone', i => fmtTel(i.telefone)], ['Motivo', i => MOTIVOS[i.motivo].rotulo],
+            ['Última consulta', i => dataBR(i.ultima_data)], ['Dias sem vir', i => i.dias], ['Último atendimento', i => i.ultimo_procedimento],
+            ['Profissional', i => nomeUsuario(i.profissional_id)], ['Visitas', i => i.visitas], ['Plano', i => i.plano_nome], ['Fim do plano', i => dataBR(i.plano_fim)],
+            ['Último contato', i => dataBR(i.ultimo_contato_em)], ['Resultado', i => i.ultimo_contato_resultado ? RESULTADOS[i.ultimo_contato_resultado] : ''],
+            ['Tentativas', i => i.tentativas], ['Observação', i => i.ultimo_contato_obs],
+          ]} />
+        </div>
       </div>
 
       <div className="kpis">

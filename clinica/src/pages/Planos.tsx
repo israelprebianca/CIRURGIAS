@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
+import { BotaoExportar, num } from '../components/Exportar'
+import { AbaPlanos } from './Configuracoes'
 import { useApp } from '../app-context'
 import type { Paciente, Plano, PlanoModelo, PlanoUso } from '../types'
 import { PacienteBusca } from '../components/PacienteBusca'
@@ -14,17 +16,17 @@ export function alertasPlano(p: Plano): { tom: 'erro' | 'aviso' | 'info'; texto:
   const d = diasAte(p.data_fim)
   if (d < 0) a.push({ tom: 'erro', texto: `Venceu em ${dataBR(p.data_fim)}` })
   else if (d <= 15) a.push({ tom: 'aviso', texto: `Termina em ${d} dia(s)` })
-  if (p.qtd_consultas > 0 && p.restantes === 0) a.push({ tom: 'aviso', texto: 'Todas as consultas usadas' })
-  else if (p.qtd_consultas > 0 && p.restantes === 1) a.push({ tom: 'info', texto: 'Resta 1 consulta' })
+  if (p.qtd_consultas > 0 && p.restantes === 0) a.push({ tom: 'aviso', texto: 'Todas as sessões usadas' })
+  else if (p.qtd_consultas > 0 && p.restantes === 1) a.push({ tom: 'info', texto: 'Resta 1 sessão' })
   return a
 }
 
 function Progresso({ p }: { p: Plano }) {
   const pctUso = p.qtd_consultas ? Math.min(100, p.usadas / p.qtd_consultas * 100) : 0
   return (
-    <div className="progresso" title={`${p.usadas} de ${p.qtd_consultas} consultas usadas`}>
+    <div className="progresso" title={`${p.usadas} de ${p.qtd_consultas} consultas/sessões usadas`}>
       <div className="progresso-trilho"><div className="progresso-barra" style={{ width: `${pctUso}%` }} /></div>
-      <span className="pequeno"><b>{p.usadas}</b> de {p.qtd_consultas} consultas · {p.restantes} restante(s)</span>
+      <span className="pequeno"><b>{p.usadas}</b> de {p.qtd_consultas} usadas · {p.restantes} restante(s)</span>
     </div>
   )
 }
@@ -66,7 +68,7 @@ function VenderPlano({ onClose, onSalvo }: { onClose: () => void; onSalvo: () =>
     if (!f.profissional_id) { toast('Escolha o profissional responsável', 'erro'); return }
     if (f.data_fim < f.data_inicio) { toast('A data de fim deve ser depois do início', 'erro'); return }
     const qtd = Number(f.qtd_consultas)
-    if (!(qtd >= 0)) { toast('Informe quantas consultas estão incluídas', 'erro'); return }
+    if (!(qtd >= 0)) { toast('Informe quantas consultas/sessões estão incluídas', 'erro'); return }
     const valor = lerValor(f.valor) ?? 0
     if (valor > 0 && !confirmar(`Confirmar venda de "${f.nome}" para ${paciente.nome} por ${brl(valor)}?\nO valor entra no financeiro como atendimento de hoje.`)) return
     setSalvando(true)
@@ -95,7 +97,7 @@ function VenderPlano({ onClose, onSalvo }: { onClose: () => void; onSalvo: () =>
       <div className="chips">
         {modelos.map(m => (
           <button type="button" key={m.id} className={`chip ${modeloId === m.id ? 'chip-on' : ''}`} onClick={() => escolherModelo(m)}>
-            {m.nome}<span className="chip-sub"> · {m.qtd_consultas} consultas</span>
+            {m.nome}<span className="chip-sub"> · {m.qtd_consultas} sessões</span>
           </button>
         ))}
         <button type="button" className={`chip ${!modeloId && f.nome ? 'chip-on' : ''}`} onClick={() => { escolherModelo(null); setF(x => ({ ...x, nome: 'Plano personalizado' })) }}>
@@ -107,7 +109,7 @@ function VenderPlano({ onClose, onSalvo }: { onClose: () => void; onSalvo: () =>
 
       <div className="grade-3">
         <Campo rotulo="Nome do plano"><input value={f.nome} onChange={set('nome')} /></Campo>
-        <Campo rotulo="Consultas incluídas"><input type="number" min={0} value={f.qtd_consultas} onChange={set('qtd_consultas')} /></Campo>
+        <Campo rotulo="Consultas/sessões incluídas"><input type="number" min={0} value={f.qtd_consultas} onChange={set('qtd_consultas')} /></Campo>
         <Campo rotulo="Data da venda"><input type="date" value={f.data_venda} max={hoje()} onChange={set('data_venda')} /></Campo>
         <Campo rotulo="Início"><input type="date" value={f.data_inicio} onChange={e => {
           const ini = e.target.value
@@ -168,10 +170,10 @@ function DetalhePlano({ plano, onClose, onMudou }: { plano: Plano; onClose: () =
   useEffect(() => { carregar() }, [carregar])
 
   async function registrarUso() {
-    if (p.restantes === 0 && !confirmar('Todas as consultas do plano já foram usadas. Registrar mesmo assim?')) return
+    if (p.restantes === 0 && !confirmar('Todas as consultas/sessões do plano já foram usadas. Registrar mesmo assim?')) return
     const { error } = await supabase.from('plano_usos').insert({ plano_id: p.id, data: novoUso.data, observacao: novoUso.observacao.trim() || null })
     if (error) { toast(erroMsg(error), 'erro'); return }
-    toast('Consulta registrada no plano')
+    toast('Uso registrado no plano')
     setNovoUso({ data: hoje(), observacao: '' })
     carregar(); onMudou()
   }
@@ -218,8 +220,8 @@ function DetalhePlano({ plano, onClose, onMudou }: { plano: Plano; onClose: () =
       </div>
       <Progresso p={p} />
 
-      <div className="secao-titulo">Consultas usadas</div>
-      {usos.length === 0 ? <div className="mudo pequeno">Nenhuma consulta usada ainda.</div> : (
+      <div className="secao-titulo">Consultas/sessões usadas</div>
+      {usos.length === 0 ? <div className="mudo pequeno">Nenhum uso registrado ainda.</div> : (
         <ul className="lista-simples">
           {usos.map((u, i) => (
             <li key={u.id}>
@@ -233,9 +235,9 @@ function DetalhePlano({ plano, onClose, onMudou }: { plano: Plano; onClose: () =
       {equipe && p.status === 'ativo' && (
         <div className="caixa-destaque">
           <div className="grade-3">
-            <Campo rotulo="Data da consulta"><input type="date" value={novoUso.data} max={hoje()} onChange={e => setNovoUso({ ...novoUso, data: e.target.value })} /></Campo>
+            <Campo rotulo="Data"><input type="date" value={novoUso.data} max={hoje()} onChange={e => setNovoUso({ ...novoUso, data: e.target.value })} /></Campo>
             <Campo rotulo="Observação"><input value={novoUso.observacao} onChange={e => setNovoUso({ ...novoUso, observacao: e.target.value })} /></Campo>
-            <div className="campo" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={registrarUso}>+ Registrar consulta</button></div>
+            <div className="campo" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={registrarUso}>+ Registrar uso</button></div>
           </div>
           <p className="mudo pequeno">Dica: ao lançar o atendimento e escolher o plano em "Particular ou convênio", a consulta é registrada aqui automaticamente.</p>
         </div>
@@ -246,7 +248,7 @@ function DetalhePlano({ plano, onClose, onMudou }: { plano: Plano; onClose: () =
           <div className="secao-titulo">Ajustes</div>
           <div className="grade-3">
             <Campo rotulo="Fim do plano"><input type="date" value={edit.data_fim} min={p.data_inicio} onChange={e => setEdit({ ...edit, data_fim: e.target.value })} /></Campo>
-            <Campo rotulo="Consultas incluídas"><input type="number" min={0} value={edit.qtd_consultas} onChange={e => setEdit({ ...edit, qtd_consultas: e.target.value })} /></Campo>
+            <Campo rotulo="Consultas/sessões incluídas"><input type="number" min={0} value={edit.qtd_consultas} onChange={e => setEdit({ ...edit, qtd_consultas: e.target.value })} /></Campo>
             <Campo rotulo="Observações"><input value={edit.observacoes} onChange={e => setEdit({ ...edit, observacoes: e.target.value })} /></Campo>
           </div>
           {sujo && <button className="btn btn-sec" onClick={() => salvar({ data_fim: edit.data_fim, qtd_consultas: Number(edit.qtd_consultas), observacoes: edit.observacoes.trim() || null }, 'Plano atualizado')}>Salvar ajustes</button>}
@@ -271,6 +273,7 @@ export function Planos() {
   const [vender, setVender] = useState(false)
   const [aberto, setAberto] = useState<Plano | null>(null)
   const podeVender = eh('gestor', 'financeiro', 'secretaria')
+  const [modelos, setModelos] = useState(false)
 
   const carregar = useCallback(async () => {
     let q = supabase.from('planos_resumo').select('*, pacientes(nome, telefone)').order('data_fim')
@@ -296,10 +299,18 @@ export function Planos() {
       <div className="pagina-cab">
         <div>
           <h1>Planos de acompanhamento</h1>
-          <p className="mudo">Venda, período e consultas incluídas de cada paciente.</p>
+          <p className="mudo">Planos de consultas ou de procedimentos (ex.: PRP): venda, período e sessões incluídas.</p>
         </div>
         <div className="linha-botoes">
           <input className="busca-curta" placeholder="Buscar paciente ou plano…" value={busca} onChange={e => setBusca(e.target.value)} />
+          <BotaoExportar nome={`planos-${filtro}`} linhas={filtrada} colunas={[
+            ['Paciente', p => p.pacientes?.nome], ['Telefone', p => p.pacientes?.telefone], ['Plano', p => p.nome],
+            ['Profissional', p => nomeUsuario(p.profissional_id)], ['Venda', p => dataBR(p.data_venda)], ['Início', p => dataBR(p.data_inicio)],
+            ['Fim', p => dataBR(p.data_fim)], ['Sessões incluídas', p => p.qtd_consultas], ['Usadas', p => p.usadas], ['Restantes', p => p.restantes],
+            ['Valor (R$)', p => num(p.valor)], ['Pagamento', p => p.forma_pagamento ? FORMAS[p.forma_pagamento] : ''], ['Parcelas', p => p.parcelas],
+            ['Status', p => p.status], ['Vendido por', p => nomeUsuario(p.vendido_por)], ['Observações', p => p.observacoes],
+          ]} />
+          {eh('gestor') && <button className="btn btn-sec" onClick={() => setModelos(true)}>⚙ Planos padrão</button>}
           {podeVender && <button className="btn" onClick={() => setVender(true)}>+ Vender plano</button>}
         </div>
       </div>
@@ -319,6 +330,11 @@ export function Planos() {
             </button>
           ))}
         </div>
+      )}
+      {modelos && (
+        <Modal titulo="Planos padrão" largo onClose={() => setModelos(false)}>
+          <AbaPlanos />
+        </Modal>
       )}
       {vender && <VenderPlano onClose={() => setVender(false)} onSalvo={carregar} />}
       {aberto && <DetalhePlano plano={aberto} onMudou={carregar} onClose={() => { setAberto(null); if (params.get('id')) setParams({}) }} />}

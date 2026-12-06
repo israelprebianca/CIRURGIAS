@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
+import { BotaoExportar, num } from '../components/Exportar'
 import { useApp } from '../app-context'
 import type { Atendimento, Cirurgia, NotaFiscal, Paciente, Pendencia, Plano } from '../types'
 import { NovoAtendimento } from './Atendimentos'
@@ -357,7 +358,7 @@ export function Dashboard() {
               <BarList itens={r.porPagador.map(x => ({ ...x, detalhe: `${x.qtd}x` }))} formatar={brl} />
             </div>
             <div className="painel">
-              <h2>Origem dos pacientes novos</h2>
+              <div className="painel-cab"><h2>Origem dos pacientes novos</h2><Link className="pequeno" to="/marketing">Relatório de marketing →</Link></div>
               <p className="mudo pequeno">{dados.novos.length} paciente(s) novo(s) cadastrados no mês</p>
               <BarList itens={r.novosPorOrigem} formatar={v => `${v} paciente${v > 1 ? 's' : ''}`} vazio="Nenhum paciente novo no mês." />
             </div>
@@ -387,7 +388,13 @@ export function Dashboard() {
           </div>
 
           <div className="painel">
-            <h2>Produção e repasse por profissional</h2>
+            <div className="painel-cab">
+              <h2>Produção e repasse por profissional</h2>
+              <BotaoExportar nome={`repasse-${mes}`} className="btn btn-sec btn-peq" linhas={r.profs} colunas={[
+                ['Mês', () => mes], ['Profissional', p => nomeUsuario(p.id)], ['Atendimentos', p => p.qtd], ['Produção (R$)', p => num(p.valor)],
+                ['Repasse ao profissional (R$)', p => num(p.repasse)], ['Fica na clínica (R$)', p => num(p.valor - p.repasse)],
+              ]} />
+            </div>
             {r.profs.length === 0 ? <div className="vazio pequeno">Sem atendimentos.</div> : (
               <div className="tabela-wrap">
                 <table className="tabela">
