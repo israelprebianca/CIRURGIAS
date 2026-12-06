@@ -61,7 +61,7 @@ grant execute on function public.pesquisa_clicou_google(uuid) to anon, authentic
 
 -- Mensagem da pesquisa passa a levar o link
 update public.mensagens
-   set texto = 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira 😊
+   set texto = 'Olá, {paciente}! Aqui é da {clinica} 😊
 
 Queremos saber como foi seu atendimento. Responda em 10 segundos pelo link:
 {link}

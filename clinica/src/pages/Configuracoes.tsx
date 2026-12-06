@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useApp } from '../app-context'
-import type { Papel, PlanoModelo, ProcCirurgico, Profile } from '../types'
+import type { Convite, Papel, PlanoModelo, ProcCirurgico, Profile } from '../types'
+import { reduzirImagem } from '../marca'
+import { LogoClinica } from '../components/Marca'
 import { ListaEditavel, type Coluna } from '../components/ListaEditavel'
-import { Badge, Campo, lerValor, useToast, valorTexto } from '../components/ui'
-import { CATEGORIAS, CATEGORIAS_PROC, dataHoraBR, erroMsg, norm, PAPEIS } from '../util'
+import { Badge, Campo, confirmar, lerValor, useToast, valorTexto } from '../components/ui'
+import { dataHoraBR, erroMsg, norm, PAPEIS } from '../util'
 
 const ABAS = [
-  ['clinica', 'Clínica e repasse'], ['usuarios', 'Usuários'], ['procedimentos', 'Procedimentos e exames'],
+  ['clinica', 'Clínica'], ['usuarios', 'Usuários'], ['categorias', 'Categorias'], ['procedimentos', 'Procedimentos e exames'],
   ['precos', 'Valores por convênio'], ['planos', 'Planos padrão'], ['convenios', 'Convênios'], ['origens', 'Origens de pacientes'],
   ['pendencias', 'Tipos de pendência'], ['despesas', 'Categorias de despesa'], ['hospitais', 'Hospitais'],
   ['cirurgicos', 'Procedimentos cirúrgicos'], ['auditoria', 'Histórico de alterações'],
 ] as const
 type Aba = typeof ABAS[number][0]
+
+const FUSOS: [string, string][] = [
+  ['America/Sao_Paulo', 'Brasília (SP, PR, RJ, MG, Sul, Nordeste…)'], ['America/Cuiaba', 'Mato Grosso / Mato Grosso do Sul (−1h)'],
+  ['America/Manaus', 'Amazonas, Rondônia, Roraima (−1h)'], ['America/Rio_Branco', 'Acre (−2h)'], ['America/Noronha', 'Fernando de Noronha (+1h)'],
+]
+const CORES = ['#185FA5', '#0F766E', '#15803D', '#7C3AED', '#BE185D', '#B45309', '#334155']
 
 function AbaClinica() {
   const { cad, recarregarCadastros } = useApp()
@@ -22,12 +30,17 @@ function AbaClinica() {
     rDias: String(c?.rastreio_dias ?? 45), rProc: String(c?.rastreio_proc_dias ?? 30), rConv: c?.rastreio_incluir_convenio ?? false,
     rReap: String(c?.rastreio_reaparece_dias ?? 7),
     google: c?.link_avaliacao_google || '', nps: String(c?.nps_dias ?? 2), lead: String(c?.lead_dias ?? 2), orc: String(c?.orcamento_dias ?? 3),
+    medico: c?.medico_principal || '', cidade: c?.cidade || '', cor: c?.cor_primaria || '#185FA5', logo: c?.logo || '',
+    fuso: c?.fuso || 'America/Sao_Paulo', dono: c?.email_dono || '',
     link: c?.link_controle_cirurgico || '', nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
   async function salvar() {
     const rep = Number(f.repasse)
     if (!(rep >= 0 && rep <= 100)) { toast('Repasse deve ser entre 0 e 100%', 'erro'); return }
+    if (!f.nome_clinica.trim()) { toast('Informe o nome da clínica', 'erro'); return }
     const { error } = await supabase.from('config').update({
-      nome_clinica: f.nome_clinica.trim(), repasse_medico_padrao: rep, nf_alerta_dias: Number(f.nf) || 3,
+      nome_clinica: f.nome_clinica.trim(), repasse_medico_padrao: rep,
+      medico_principal: f.medico.trim() || null, cidade: f.cidade.trim() || null, cor_primaria: f.cor, logo: f.logo || null,
+      fuso: f.fuso, email_dono: f.dono.trim().toLowerCase() || null, nf_alerta_dias: Number(f.nf) || 3,
       pendencia_prazo_dias: Number(f.pend) || 2, link_controle_cirurgico: f.link.trim() || null,
       rastreio_dias: Number(f.rDias) || 45, rastreio_proc_dias: Number(f.rProc) || 30, rastreio_incluir_convenio: f.rConv,
       rastreio_reaparece_dias: Number(f.rReap) || 7,
@@ -41,7 +54,33 @@ function AbaClinica() {
   return (
     <div className="cartao">
       <div className="grade-2">
+        <div className="secao-titulo campo-largo">Identidade</div>
         <Campo rotulo="Nome da clínica"><input value={f.nome_clinica} onChange={e => setF({ ...f, nome_clinica: e.target.value })} /></Campo>
+        <Campo rotulo="Médico principal" dica="Como aparece nas mensagens no lugar de {medico}. Ex.: Dr. Israel"><input value={f.medico} onChange={e => setF({ ...f, medico: e.target.value })} /></Campo>
+        <Campo rotulo="Cidade" dica="Usada nas mensagens no lugar de {cidade}"><input value={f.cidade} onChange={e => setF({ ...f, cidade: e.target.value })} /></Campo>
+        <Campo rotulo="Fuso horário">
+          <select value={f.fuso} onChange={e => setF({ ...f, fuso: e.target.value })}>
+            {FUSOS.map(([k, r]) => <option key={k} value={k}>{r}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Cor principal">
+          <span className="linha-botoes"><input type="color" className="input-cor" value={f.cor} onChange={e => setF({ ...f, cor: e.target.value })} />
+            {CORES.map(k => <button type="button" key={k} className="amostra-cor" style={{ background: k }} aria-label={`Cor ${k}`} onClick={() => setF({ ...f, cor: k })} />)}</span>
+        </Campo>
+        <Campo rotulo="Logo" dica="Imagem quadrada de preferência (PNG ou JPG). Aparece no topo, na entrada e na pesquisa de satisfação.">
+          <span className="linha-botoes">
+            <LogoClinica logo={f.logo} className="marca-icone" />
+            <label className="btn btn-sec btn-peq">Escolher imagem<input type="file" accept="image/*" hidden onChange={async e => {
+              const arq = e.target.files?.[0]; if (!arq) return
+              try { setF({ ...f, logo: await reduzirImagem(arq) }) } catch { toast('Não foi possível ler a imagem', 'erro') }
+            }} /></label>
+            {f.logo && <button type="button" className="btn btn-sec btn-peq" onClick={() => setF({ ...f, logo: '' })}>Remover</button>}
+          </span>
+        </Campo>
+        <Campo rotulo="E-mail do responsável (dono)" dica="Quem se cadastrar com este e-mail vira gestor, se ainda não houver gestor. Os demais entram por convite (aba Usuários) ou aguardam liberação." largo>
+          <input type="email" value={f.dono} onChange={e => setF({ ...f, dono: e.target.value })} />
+        </Campo>
+        <div className="secao-titulo campo-largo">Financeiro e prazos</div>
         <Campo rotulo="Repasse padrão ao médico (%)" dica={`Divisão padrão: ${100 - rep}% clínica / ${rep}% médico. Pode ser ajustado por profissional em Usuários.`}>
           <input type="number" min={0} max={100} value={f.repasse} onChange={e => setF({ ...f, repasse: e.target.value })} />
         </Campo>
@@ -52,7 +91,7 @@ function AbaClinica() {
         </Campo>
         <div className="secao-titulo campo-largo">Rastreio de pacientes</div>
         <Campo rotulo="Sem retorno após (dias)" dica="Particulares cuja última consulta foi há mais que isso."><input type="number" min={1} value={f.rDias} onChange={e => setF({ ...f, rDias: e.target.value })} /></Campo>
-        <Campo rotulo="Reavaliação pós-procedimento após (dias)" dica="Para procedimentos de dor e medicina regenerativa."><input type="number" min={1} value={f.rProc} onChange={e => setF({ ...f, rProc: e.target.value })} /></Campo>
+        <Campo rotulo="Reavaliação pós-procedimento após (dias)" dica="Para categorias marcadas com “Gera reavaliação” (aba Categorias)."><input type="number" min={1} value={f.rProc} onChange={e => setF({ ...f, rProc: e.target.value })} /></Campo>
         <Campo rotulo="Tentar de novo quem não respondeu após (dias)"><input type="number" min={1} value={f.rReap} onChange={e => setF({ ...f, rReap: e.target.value })} /></Campo>
         <label className="check"><input type="checkbox" checked={f.rConv} onChange={e => setF({ ...f, rConv: e.target.checked })} /> Incluir pacientes de convênio no rastreio</label>
         <Campo rotulo="Contato que não agendou entra no rastreio após (dias)"><input type="number" min={1} value={f.lead} onChange={e => setF({ ...f, lead: e.target.value })} /></Campo>
@@ -101,13 +140,73 @@ function LinhaUsuario({ u, onSalvo }: { u: Profile; onSalvo: () => void }) {
   )
 }
 
+function Convites() {
+  const { cad } = useApp()
+  const toast = useToast()
+  const [lista, setLista] = useState<Convite[]>([])
+  const [f, setF] = useState({ email: '', nome: '', papel: 'secretaria' as Papel, atende: false })
+  const carregar = useCallback(async () => {
+    const { data } = await supabase.from('convites').select('*').is('usado_em', null).order('created_at', { ascending: false })
+    setLista((data as Convite[]) || [])
+  }, [])
+  useEffect(() => { carregar() }, [carregar])
+  const texto = (c: { nome: string | null; email: string }) =>
+    `Olá${c.nome ? ', ' + c.nome.split(' ')[0] : ''}! Você foi convidado(a) para o sistema da ${cad.config?.nome_clinica || 'clínica'}. ` +
+    `Acesse ${window.location.origin}, clique em "Criar cadastro" e use o e-mail ${c.email}. Seu acesso já estará liberado.`
+  async function convidar() {
+    const email = f.email.trim().toLowerCase()
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Informe um e-mail válido', 'erro'); return }
+    if (cad.usuarios.some(u => u.email?.toLowerCase() === email)) { toast('Já existe um usuário com este e-mail', 'erro'); return }
+    const { error } = await supabase.from('convites').upsert({ email, nome: f.nome.trim() || null, papel: f.papel, atende: f.atende, usado_em: null })
+    if (error) { toast(erroMsg(error), 'erro'); return }
+    try { await navigator.clipboard.writeText(texto({ nome: f.nome, email })); toast('Convite criado. Mensagem copiada: cole no WhatsApp ou e-mail da pessoa.') }
+    catch { toast('Convite criado') }
+    setF({ email: '', nome: '', papel: 'secretaria', atende: false }); carregar()
+  }
+  async function cancelar(c: Convite) {
+    if (!confirmar(`Cancelar o convite de ${c.email}?`)) return
+    await supabase.from('convites').delete().eq('email', c.email); carregar()
+  }
+  return (
+    <div className="cartao" style={{ marginBottom: 16 }}>
+      <div className="secao-titulo" style={{ marginTop: 0 }}>Convidar pessoa da equipe</div>
+      <div className="filtros">
+        <Campo rotulo="E-mail"><input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></Campo>
+        <Campo rotulo="Nome"><input value={f.nome} onChange={e => setF({ ...f, nome: e.target.value })} /></Campo>
+        <Campo rotulo="Perfil">
+          <select value={f.papel} onChange={e => setF({ ...f, papel: e.target.value as Papel, atende: e.target.value === 'medico' ? true : f.atende })}>
+            {(Object.keys(PAPEIS) as Papel[]).map(p => <option key={p} value={p}>{PAPEIS[p]}</option>)}
+          </select>
+        </Campo>
+        <label className="check" style={{ alignSelf: 'flex-end' }}><input type="checkbox" checked={f.atende} onChange={e => setF({ ...f, atende: e.target.checked })} /> Atende pacientes</label>
+        <button className="btn" style={{ alignSelf: 'flex-end' }} onClick={convidar}>Convidar</button>
+      </div>
+      <p className="mudo pequeno">Quando a pessoa criar o cadastro com este e-mail, ela já entra liberada com o perfil escolhido.</p>
+      {lista.length > 0 && (
+        <ul className="lista-simples">
+          {lista.map(c => (
+            <li key={c.email} className="linha-acao">
+              <span><b>{c.email}</b><span className="mudo pequeno"> · {PAPEIS[c.papel]}{c.nome && ` · ${c.nome}`} · aguardando cadastro</span></span>
+              <span className="linha-botoes">
+                <button className="btn btn-sec btn-peq" onClick={async () => { try { await navigator.clipboard.writeText(texto(c)); toast('Mensagem copiada') } catch { toast('Não foi possível copiar', 'erro') } }}>📋 Copiar convite</button>
+                <button className="btn-icone" aria-label="Cancelar convite" onClick={() => cancelar(c)}>🗑</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function AbaUsuarios() {
   const { cad, recarregarCadastros } = useApp()
   const lista = [...cad.usuarios].sort((a, b) => Number(!!a.papel) - Number(!!b.papel) || a.nome.localeCompare(b.nome))
   return (
     <div>
+      <Convites />
       <div className="alerta alerta-info">
-        Novos usuários se cadastram pela tela de login ("Criar cadastro") e aparecem aqui como <b>Aguardando liberação</b>.
+        Quem se cadastrar sem convite aparece aqui como <b>Aguardando liberação</b>.
         Defina o perfil e marque <b>Ativo</b>. Marque <b>Atende</b> para quem realiza atendimentos (aparece como profissional
         nos lançamentos e pendências). <b>Repasse %</b> em branco usa o padrão da clínica.
       </div>
@@ -122,7 +221,7 @@ function AbaUsuarios() {
 }
 
 function AbaPrecos() {
-  const { cad, recarregarCadastros } = useApp()
+  const { cad, recarregarCadastros, nomeCategoria } = useApp()
   const toast = useToast()
   const convenios = cad.convenios.filter(c => c.ativo)
   const procs = cad.procedimentos.filter(p => p.ativo)
@@ -149,7 +248,7 @@ function AbaPrecos() {
           <tbody>
             {procs.map(p => (
               <tr key={p.id}>
-                <td>{p.nome}<div className="mudo pequeno">{CATEGORIAS[p.categoria]}</div></td>
+                <td>{p.nome}<div className="mudo pequeno">{nomeCategoria(p.categoria)}</div></td>
                 <td className="mudo">{p.valor_particular != null ? valorTexto(p.valor_particular) : '—'}</td>
                 {convenios.map(c => (
                   <td key={c.id}>
@@ -236,10 +335,10 @@ export function AbaPlanos() {
 }
 
 export function Configuracoes() {
-  const { cad, recarregarCadastros } = useApp()
+  const { cad, recarregarCadastros, categoriasUso } = useApp()
   const [aba, setAba] = useState<Aba>('clinica')
   const pendentes = cad.usuarios.filter(u => !u.papel).length
-  const simples: Coluna[] = [{ campo: 'nome', rotulo: 'Nome', obrigatorio: true }, { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 0 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' }]
+  const simples: Coluna[] = [{ campo: 'nome', rotulo: 'Nome', obrigatorio: true }, { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 50 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' }]
 
   return (
     <div>
@@ -253,12 +352,25 @@ export function Configuracoes() {
       </div>
       {aba === 'clinica' && <AbaClinica key={cad.config?.repasse_medico_padrao} />}
       {aba === 'usuarios' && <AbaUsuarios />}
+      {aba === 'categorias' && (
+        <>
+          <p className="mudo">Categorias usadas nos procedimentos, nos atendimentos e no painel (ex.: Consulta, Procedimento de dor, Fisioterapia, Exame).
+            Marque <b>Gera reavaliação</b> nas categorias de procedimento: o paciente entra no rastreio "pós-procedimento" se não voltar.
+            Uma categoria já usada não pode ser excluída; desmarque <b>Ativo</b> para escondê-la.</p>
+          <ListaEditavel tabela="categorias_atendimento" pk="chave" linhas={cad.categorias.filter(c => !c.sistema) as never} onMudou={recarregarCadastros} colunas={[
+            { campo: 'nome', rotulo: 'Nome', obrigatorio: true },
+            { campo: 'reavaliacao', rotulo: 'Gera reavaliação', tipo: 'bool' },
+            { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 50 },
+            { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },
+          ]} />
+        </>
+      )}
       {aba === 'procedimentos' && (
         <>
           <p className="mudo">Procedimentos e exames do consultório. Marque <b>Botão rápido</b> nos mais usados: eles aparecem como botões na tela de lançamento.</p>
           <ListaEditavel tabela="procedimentos" linhas={cad.procedimentos as never} onMudou={recarregarCadastros} colunas={[
             { campo: 'nome', rotulo: 'Nome', obrigatorio: true },
-            { campo: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: CATEGORIAS_PROC.map(c => [c, CATEGORIAS[c]]), obrigatorio: true, largura: 190 },
+            { campo: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: categoriasUso.map(c => [c.chave, c.nome]), obrigatorio: true, largura: 190 },
             { campo: 'codigo_tuss', rotulo: 'Código TUSS', largura: 120 },
             { campo: 'valor_particular', rotulo: 'Valor particular (R$)', tipo: 'dinheiro', largura: 140 },
             { campo: 'botao_rapido', rotulo: 'Botão rápido', tipo: 'bool' },
@@ -271,14 +383,14 @@ export function Configuracoes() {
       {aba === 'planos' && <AbaPlanos />}
       {aba === 'convenios' && <ListaEditavel tabela="convenios" linhas={cad.convenios as never} onMudou={recarregarCadastros} colunas={[
         { campo: 'nome', rotulo: 'Nome', obrigatorio: true }, { campo: 'prazo_pagamento_dias', rotulo: 'Prazo de pagamento (dias)', tipo: 'numero', largura: 190 },
-        { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 0 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },
+        { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 50 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },
       ]} />}
       {aba === 'origens' && (
         <>
           <p className="mudo">Opções de "Como conheceu a clínica?". Marque <b>Pede quem</b> para perguntar o nome de quem indicou.</p>
           <ListaEditavel tabela="origens" linhas={cad.origens as never} onMudou={recarregarCadastros} colunas={[
             { campo: 'nome', rotulo: 'Nome', obrigatorio: true }, { campo: 'pede_quem', rotulo: 'Pede quem', tipo: 'bool' },
-            { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 0 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },
+            { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 50 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },
           ]} />
         </>
       )}

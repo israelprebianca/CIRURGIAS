@@ -1,4 +1,4 @@
-import type { Categoria, Papel } from './types'
+import type { Papel } from './types'
 
 export const brl = (v: number | null | undefined) =>
   v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -48,17 +48,6 @@ export function mesAnterior(ref: string) {
 export const nomeMes = (ref: string) =>
   new Date(ref.slice(0, 7) + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 
-export const CATEGORIAS: Record<Categoria, string> = {
-  consulta: 'Consulta',
-  retorno: 'Retorno',
-  dor: 'Procedimento de dor',
-  regenerativa: 'Medicina regenerativa',
-  exame: 'Exame (ultrassom)',
-  outro: 'Outros',
-  plano: 'Plano de acompanhamento',
-}
-/** Categorias que podem ser usadas no cadastro de procedimentos */
-export const CATEGORIAS_PROC = (Object.keys(CATEGORIAS) as Categoria[]).filter(c => c !== 'plano')
 
 export const PAPEIS: Record<Papel, string> = {
   gestor: 'Gestor',

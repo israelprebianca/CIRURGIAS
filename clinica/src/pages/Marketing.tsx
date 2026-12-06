@@ -96,7 +96,7 @@ function agrupar(lista: LeadMarketing[], porMes: boolean): LinhaCanal[] {
 }
 
 export function Marketing() {
-  const { veFinanceiro, nomeUsuario } = useApp()
+  const { veFinanceiro, nomeUsuario, cad } = useApp()
   const toast = useToast()
   const [de, setDe] = useState(inicioMes(hoje()))
   const [ate, setAte] = useState(hoje())
@@ -244,7 +244,7 @@ export function Marketing() {
                               {(Object.keys(SITUACOES) as SituacaoLead[]).map(k => <option key={k} value={k}>{SITUACOES[k]}</option>)}
                             </select>}</td>
                         <td className="acoes">{l.telefone && etapa(l) !== 'compareceu' &&
-                          <a className="btn btn-ok btn-peq" target="_blank" rel="noreferrer" href={linkWhatsApp(l.telefone, `Olá, ${l.nome.split(' ')[0]}! Aqui é da Clínica da Dor Medianeira. `)}>💬 WhatsApp</a>}</td>
+                          <a className="btn btn-ok btn-peq" target="_blank" rel="noreferrer" href={linkWhatsApp(l.telefone, `Olá, ${l.nome.split(' ')[0]}! Aqui é da ${cad.config?.nome_clinica || 'clínica'}. `)}>💬 WhatsApp</a>}</td>
                       </tr>
                     ))}
                   </tbody>

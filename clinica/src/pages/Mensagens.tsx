@@ -32,7 +32,7 @@ function Editor({ m, categorias, podeExcluir, onClose, onSalvo }: { m: Partial<M
         <Campo rotulo="Ordem"><input type="number" value={f.ordem} onChange={e => setF({ ...f, ordem: Number(e.target.value) })} /></Campo>
         <label className="check"><input type="checkbox" checked={f.ativo} onChange={e => setF({ ...f, ativo: e.target.checked })} /> Ativa (aparece para a equipe)</label>
       </div>
-      <Campo rotulo="Texto" dica="Use {paciente} onde o nome do paciente deve entrar. Trechos entre [colchetes] ficam destacados para lembrar de completar." largo>
+      <Campo rotulo="Texto" dica="Use {paciente} onde o nome do paciente deve entrar, {clinica} para o nome da clínica e {medico} para o médico principal. Trechos entre [colchetes] ficam destacados para lembrar de completar." largo>
         <textarea rows={14} value={f.texto} onChange={e => setF({ ...f, texto: e.target.value })} />
       </Campo>
     </Modal>
@@ -46,7 +46,7 @@ function TextoMsg({ texto }: { texto: string }) {
 }
 
 export function Mensagens() {
-  const { eh } = useApp()
+  const { eh, preencher, cad } = useApp()
   const toast = useToast()
   const gestor = eh('gestor')
   const editor = eh('gestor', 'secretaria')
@@ -70,8 +70,9 @@ export function Mensagens() {
 
   const montar = (m: Mensagem) => {
     const n = nome.trim().split(' ')[0]
-    if (n) return m.texto.replace(/\{paciente\}/g, n)
-    return m.texto
+    const base = preencher(m.texto)
+    if (n) return base.replace(/\{paciente\}/g, n)
+    return base
       .replace(/,\s*\{paciente\}/g, '')
       .replace(/\{paciente\},\s*(\S)/g, (_, c: string) => c.toUpperCase())
       .replace(/\{paciente\}/g, '')
@@ -94,7 +95,7 @@ export function Mensagens() {
       <div className="pagina-cab">
         <div>
           <h1>Mensagens de WhatsApp</h1>
-          <p className="mudo">Respostas prontas para apresentar o Dr. Israel e responder objeções.{editor && ' Clique em “Editar modelo” para mudar o texto de qualquer mensagem.'}</p>
+          <p className="mudo">Respostas prontas para apresentar {cad.config?.medico_principal || 'o médico'} e responder objeções.{editor && ' Clique em “Editar modelo” para mudar o texto de qualquer mensagem.'}</p>
         </div>
         {editor && <button className="btn" onClick={() => setEditar({ categoria: cat })}>+ Nova mensagem</button>}
       </div>
@@ -112,7 +113,7 @@ export function Mensagens() {
           {filtrada.map(m => (
             <div key={m.id} className={`cartao ${m.ativo ? '' : 'inativo'}`}>
               <div className="cartao-topo">
-                <div><span className="mudo pequeno">{m.categoria}</span><br /><strong>{m.titulo}</strong></div>
+                <div><span className="mudo pequeno">{m.categoria}</span><br /><strong>{preencher(m.titulo)}</strong></div>
                 {gestor && <span className="mudo pequeno">usada {m.usos}x</span>}
               </div>
               <TextoMsg texto={montar(m)} />

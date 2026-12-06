@@ -5,7 +5,7 @@ import { useApp, valorSugerido } from '../app-context'
 import type { Atendimento, Categoria, Paciente, Plano, TipoAtendimento } from '../types'
 import { Badge, Campo, Carregando, Modal, Vazio, confirmar, lerValor, useToast, valorTexto } from '../components/ui'
 import { PacienteBusca } from '../components/PacienteBusca'
-import { brl, CATEGORIAS, CATEGORIAS_PROC, dataBR, erroMsg, FORMAS, hoje, inicioMes } from '../util'
+import { brl, dataBR, erroMsg, FORMAS, hoje, inicioMes } from '../util'
 
 interface Linha { procedimento_id: string; valor: string }
 
@@ -19,7 +19,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
   onSalvo: () => void
   editar?: Atendimento | null
 }) {
-  const { cad, session, eh, profissionais, veFinanceiro } = useApp()
+  const { cad, session, eh, profissionais, veFinanceiro, nomeCategoria, categoriasUso } = useApp()
   const toast = useToast()
   const uid = session!.user.id
   const soProprio = !eh('gestor', 'financeiro', 'secretaria')
@@ -185,10 +185,10 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
             ))}
             <select className="chip-select" value="" onChange={e => e.target.value && alternarProc(e.target.value)}>
               <option value="">+ Outro procedimento…</option>
-              {CATEGORIAS_PROC.map(cat => {
+              {categoriasUso.map(({ chave: cat, nome }) => {
                 const lista = procsAtivos.filter(p => p.categoria === cat && !p.botao_rapido)
                 return lista.length ? (
-                  <optgroup key={cat} label={CATEGORIAS[cat]}>
+                  <optgroup key={cat} label={nome}>
                     {lista.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
                   </optgroup>
                 ) : null
@@ -201,7 +201,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
                 const p = cad.procedimentos.find(x => x.id === l.procedimento_id)
                 return (
                   <div key={l.procedimento_id} className="linha-proc">
-                    <span>{p?.nome}{p && p.nome !== CATEGORIAS[p.categoria] && <span className="mudo"> · {CATEGORIAS[p.categoria]}</span>}</span>
+                    <span>{p?.nome}{p && p.nome !== nomeCategoria(p.categoria) && <span className="mudo"> · {nomeCategoria(p.categoria)}</span>}</span>
                     <div className="valor-input">
                       <span>R$</span>
                       <input inputMode="decimal" value={l.valor} placeholder="0,00" disabled={tipo === 'cortesia' || tipo === 'plano'}
@@ -246,7 +246,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
    Lista de atendimentos
    ===================================================================== */
 export function Atendimentos() {
-  const { cad, session, veFinanceiro, eh, nomeUsuario, profissionais } = useApp()
+  const { cad, session, veFinanceiro, eh, nomeUsuario, profissionais, nomeCategoria } = useApp()
   const toast = useToast()
   const uid = session!.user.id
   const secretaria = eh('secretaria')
@@ -295,7 +295,7 @@ export function Atendimentos() {
         <div className="linha-botoes">
           <BotaoExportar nome="atendimentos" linhas={lista} colunas={[
             ['Data', a => dataBR(a.data)], ['Paciente', a => a.pacientes?.nome], ['Procedimento', a => a.descricao],
-            ['Categoria', a => CATEGORIAS[a.categoria]], ['Profissional', a => nomeUsuario(a.profissional_id)],
+            ['Categoria', a => nomeCategoria(a.categoria)], ['Profissional', a => nomeUsuario(a.profissional_id)],
             ['Tipo', a => a.tipo === 'convenio' ? (conv.get(a.convenio_id!) || 'Convênio') : a.categoria === 'plano' ? 'Venda de plano' : a.tipo === 'plano' ? 'Consulta de plano' : a.tipo === 'cortesia' ? 'Cortesia' : 'Particular'],
             ['Valor (R$)', a => num(a.valor)], ['Pagamento', a => a.forma_pagamento ? FORMAS[a.forma_pagamento] : ''], ['Parcelas', a => a.parcelas],
             ...(veFinanceiro || eh('medico') ? [['Repasse %', (a: Atendimento) => a.repasse_percentual], ['Repasse (R$)', (a: Atendimento) => num(Number(a.valor) * Number(a.repasse_percentual || 0) / 100)]] as ColunaExport<Atendimento>[] : []),
@@ -355,7 +355,7 @@ export function Atendimentos() {
                   <tr key={a.id}>
                     <td>{dataBR(a.data)}</td>
                     <td>{a.pacientes?.nome || '—'}</td>
-                    <td>{a.descricao}{a.descricao !== CATEGORIAS[a.categoria] && <div className="mudo pequeno">{CATEGORIAS[a.categoria]}</div>}</td>
+                    <td>{a.descricao}{a.descricao !== nomeCategoria(a.categoria) && <div className="mudo pequeno">{nomeCategoria(a.categoria)}</div>}</td>
                     <td>{nomeUsuario(a.profissional_id)}</td>
                     <td>{a.tipo === 'convenio' ? <Badge tom="info">{conv.get(a.convenio_id!) || 'Convênio'}</Badge>
                       : a.tipo === 'cortesia' ? <Badge>Cortesia</Badge> : a.tipo === 'plano' ? <Badge tom="info">Plano</Badge>

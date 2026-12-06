@@ -151,7 +151,7 @@ function VenderPlano({ onClose, onSalvo }: { onClose: () => void; onSalvo: () =>
    Detalhe do plano: consultas usadas, prorrogar, concluir, cancelar
    --------------------------------------------------------------------- */
 function DetalhePlano({ plano, onClose, onMudou }: { plano: Plano; onClose: () => void; onMudou: () => void }) {
-  const { nomeUsuario, eh } = useApp()
+  const { nomeUsuario, eh, cad } = useApp()
   const toast = useToast()
   const equipe = eh('gestor', 'financeiro', 'secretaria')
   const [p, setP] = useState(plano)
@@ -191,7 +191,7 @@ function DetalhePlano({ plano, onClose, onMudou }: { plano: Plano; onClose: () =
 
   function mensagemRenovacao() {
     const nome = p.pacientes?.nome.split(' ')[0] || ''
-    const texto = `Olá, ${nome}! Tudo bem? Seu ${p.nome} na Clínica da Dor Medianeira ${diasAte(p.data_fim) < 0 ? 'terminou' : 'termina em ' + dataBR(p.data_fim)}` +
+    const texto = `Olá, ${nome}! Tudo bem? Seu ${p.nome} na ${cad.config?.nome_clinica || 'clínica'} ${diasAte(p.data_fim) < 0 ? 'terminou' : 'termina em ' + dataBR(p.data_fim)}` +
       `${p.restantes > 0 ? ` e você ainda tem ${p.restantes} consulta(s) para usar` : ''}. ` +
       `Quer que eu já agende seu próximo retorno e te passe as condições para renovar o acompanhamento?`
     window.open(linkWhatsApp(p.pacientes?.telefone, texto), '_blank')

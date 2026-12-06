@@ -67,9 +67,8 @@ create policy pendencias_ler on public.pendencias for select using (
 );
 
 -- ---------- Atendimentos: categoria/tipo/forma "plano" ----------
+-- categoria é validada pela tabela categorias_atendimento (que inclui 'plano')
 alter table public.atendimentos drop constraint if exists atendimentos_categoria_check;
-alter table public.atendimentos add constraint atendimentos_categoria_check
-  check (categoria in ('consulta', 'retorno', 'dor', 'regenerativa', 'exame', 'outro', 'plano'));
 alter table public.atendimentos drop constraint if exists atendimentos_tipo_check;
 alter table public.atendimentos add constraint atendimentos_tipo_check
   check (tipo in ('particular', 'convenio', 'cortesia', 'plano'));

@@ -31,7 +31,7 @@ returns table (
   faturamento numeric, criado_por uuid
 )
 language sql stable security definer set search_path = public as $$
-  select p.id, p.nome, p.telefone, (p.created_at at time zone 'America/Sao_Paulo')::date,
+  select p.id, p.nome, p.telefone, (p.created_at at time zone public.fuso())::date,
          coalesce(o.nome, 'Não informado'), p.indicado_por, p.campanha, p.interesse, p.situacao_lead,
          a.primeira, coalesce(a.qtd, 0)::int,
          case when public.ve_financeiro() then coalesce(a.valor, 0) end,
@@ -43,7 +43,7 @@ language sql stable security definer set search_path = public as $$
     from public.atendimentos x where x.paciente_id = p.id
   ) a on true
   where public.eh_equipe()
-    and (p.created_at at time zone 'America/Sao_Paulo')::date between inicio and fim
+    and (p.created_at at time zone public.fuso())::date between inicio and fim
   order by p.created_at desc
 $$;
 revoke all on function public.marketing_leads(date, date) from public, anon;

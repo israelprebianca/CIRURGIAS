@@ -28,11 +28,22 @@ export interface Config {
   nps_dias: number
   lead_dias: number
   orcamento_dias: number
+  medico_principal: string | null
+  cidade: string | null
+  cor_primaria: string
+  logo: string | null
+  fuso: string
+  email_dono: string | null
 }
 
 export interface Convenio { id: string; nome: string; prazo_pagamento_dias: number | null; ativo: boolean; ordem: number }
 
-export type Categoria = 'consulta' | 'retorno' | 'dor' | 'regenerativa' | 'exame' | 'outro' | 'plano'
+/** chave de categorias_atendimento (editáveis em Configurações). 'plano' é a venda de plano. */
+export type Categoria = string
+
+export interface CategoriaAtendimento { chave: string; nome: string; reavaliacao: boolean; ordem: number; ativo: boolean; sistema: boolean }
+
+export interface Convite { email: string; nome: string | null; papel: Papel; atende: boolean; created_at: string; usado_em: string | null }
 
 export interface Procedimento {
   id: string

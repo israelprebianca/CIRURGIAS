@@ -13,7 +13,7 @@ import { alertasCirurgia, ETAPAS } from './Cirurgias'
 import { Campo, Carregando } from '../components/ui'
 import { BarList, ColunasDia, Kpi, Variacao } from '../components/Graficos'
 import {
-  addDias, brl, brlCurto, CATEGORIAS, dataBR, diasAte, diasDesde, FORMAS, fimMes, hoje, inicioMes, mesAnterior, nomeMes, pct,
+  addDias, brl, brlCurto, dataBR, diasAte, diasDesde, FORMAS, fimMes, hoje, inicioMes, mesAnterior, nomeMes, pct,
 } from '../util'
 
 /* ---------------------------------------------------------------------
@@ -234,7 +234,7 @@ function PainelMedico() {
 type AtComPac = Atendimento & { pacientes: { nome: string; origem_id: string | null; indicado_por: string | null; created_at: string } | null }
 
 export function Dashboard() {
-  const { cad, nomeUsuario } = useApp()
+  const { cad, nomeUsuario, nomeCategoria } = useApp()
   const { acoes } = useAcoes()
   const [mes, setMes] = useState(hoje().slice(0, 7))
   const [dados, setDados] = useState<{
@@ -310,7 +310,7 @@ export function Dashboard() {
       particular: soma(at.filter(a => a.tipo === 'particular')),
       convenio: soma(at.filter(a => a.tipo === 'convenio')),
       dias,
-      porCategoria: agrupa(a => CATEGORIAS[a.categoria]),
+      porCategoria: agrupa(a => nomeCategoria(a.categoria)),
       porPagador: agrupa(a => a.tipo === 'convenio' ? conv.get(a.convenio_id!) || 'Convênio' : a.tipo === 'cortesia' ? 'Cortesia'
         : a.tipo === 'plano' ? 'Consultas de plano' : a.categoria === 'plano' ? 'Venda de planos' : 'Particular'),
       porForma: agrupa(a => a.forma_pagamento ? FORMAS[a.forma_pagamento] : '—').filter(x => ![FORMAS.convenio, FORMAS.cortesia, FORMAS.plano].includes(x.rotulo)),

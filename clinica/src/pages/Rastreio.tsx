@@ -7,7 +7,7 @@ import { Badge, Campo, Carregando, Modal, Vazio, useToast } from '../components/
 import { Kpi } from '../components/Graficos'
 import { useSearchParams } from 'react-router-dom'
 import { AbaAniversarios, AbaIndicacoes, AbaNps, AbaOrcamentos, contarRelacionamento } from './Relacionamento'
-import { addDias, CATEGORIAS, dataBR, dataHoraBR, erroMsg, fmtTel, hoje, linkWhatsApp, norm, pct } from '../util'
+import { addDias, dataBR, dataHoraBR, erroMsg, fmtTel, hoje, linkWhatsApp, norm, pct } from '../util'
 
 export const MOTIVOS: Record<MotivoRastreio, { rotulo: string; tom: 'aviso' | 'info' | 'erro'; msg: string }> = {
   sem_retorno: { rotulo: 'Sem retorno', tom: 'aviso', msg: 'Rastreio: sem retorno' },
@@ -26,10 +26,10 @@ export const RESULTADOS: Record<ResultadoContato, string> = {
 }
 
 const TEXTO_PADRAO: Record<MotivoRastreio, string> = {
-  sem_retorno: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. O Dr. Israel pediu para saber como você está desde a sua última consulta. Posso verificar um horário de reavaliação para você?',
-  pos_procedimento: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Já faz algumas semanas do seu procedimento: como está a dor? Posso agendar sua reavaliação com o Dr. Israel?',
-  lead_sem_agendamento: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Você entrou em contato com a gente há alguns dias. Se ainda estiver com dor, posso ver um horário com o Dr. Israel para você?',
-  plano_encerrado: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Seu plano de acompanhamento terminou. Quer que eu te passe as opções para renovar e já reserve seu próximo horário?',
+  sem_retorno: 'Olá, {paciente}! Aqui é da {clinica}. O {medico} pediu para saber como você está desde a sua última consulta. Posso verificar um horário de reavaliação para você?',
+  pos_procedimento: 'Olá, {paciente}! Aqui é da {clinica}. Já faz algumas semanas do seu procedimento: como você está? Posso agendar sua reavaliação com o {medico}?',
+  lead_sem_agendamento: 'Olá, {paciente}! Aqui é da {clinica}. Você entrou em contato com a gente há alguns dias. Posso ver um horário com o {medico} para você?',
+  plano_encerrado: 'Olá, {paciente}! Aqui é da {clinica}. Seu plano de acompanhamento terminou. Quer que eu te passe as opções para renovar e já reserve seu próximo horário?',
 }
 
 function RegistrarContato({ item, canalInicial, onClose, onSalvo }: {
@@ -112,7 +112,7 @@ function RegistrarContato({ item, canalInicial, onClose, onSalvo }: {
 type Faixa = '' | 'ate90' | '90a180' | 'mais180'
 
 function AbaRetorno() {
-  const { cad, nomeUsuario, profissionais, eh } = useApp()
+  const { cad, nomeUsuario, profissionais, eh, nomeCategoria, preencher } = useApp()
   const toast = useToast()
   const [lista, setLista] = useState<RastreioItem[] | null>(null)
   const [resumo, setResumo] = useState<{ contatos: number; pacientes_contatados: number; agendaram: number; retornaram: number } | null>(null)
@@ -154,7 +154,7 @@ function AbaRetorno() {
 
   function whatsapp(item: RastreioItem) {
     const modelo = mensagens.find(m => m.titulo === MOTIVOS[item.motivo].msg)
-    const texto = (modelo?.texto || TEXTO_PADRAO[item.motivo]).replace(/\{paciente\}/g, item.nome.split(' ')[0])
+    const texto = preencher(modelo?.texto || TEXTO_PADRAO[item.motivo], { paciente: item.nome.split(' ')[0] })
     window.open(linkWhatsApp(item.telefone, texto), '_blank')
     if (modelo) supabase.rpc('registrar_uso_mensagem', { mensagem: modelo.id }).then(() => {})
     setContato({ item, canal: 'whatsapp' })
@@ -214,7 +214,7 @@ function AbaRetorno() {
                   <td><b>{i.nome}</b><div className="mudo pequeno">{fmtTel(i.telefone) || 'sem telefone'}</div></td>
                   <td>{i.ultima_data ? <>{dataBR(i.ultima_data)}<div className="mudo pequeno">há {i.dias} dias</div></>
                     : i.motivo === 'lead_sem_agendamento' ? <><span className="mudo">nunca consultou</span><div className="mudo pequeno">contato em {dataBR(i.cadastrado_em)}{i.origem && ` via ${i.origem}`}</div></> : '—'}</td>
-                  <td>{i.ultimo_procedimento || (i.ultima_categoria ? CATEGORIAS[i.ultima_categoria] : i.interesse ? `Procura: ${i.interesse}` : '—')}
+                  <td>{i.ultimo_procedimento || (i.ultima_categoria ? nomeCategoria(i.ultima_categoria) : i.interesse ? `Procura: ${i.interesse}` : '—')}
                     <div className="mudo pequeno">{nomeUsuario(i.profissional_id)}{i.visitas === 1 && ' · veio 1 vez'}</div></td>
                   <td><Badge tom={MOTIVOS[i.motivo].tom}>{MOTIVOS[i.motivo].rotulo}</Badge>
                     {i.motivo === 'plano_encerrado' && i.plano_fim && <div className="mudo pequeno">{i.plano_nome} · fim {dataBR(i.plano_fim)}</div>}</td>

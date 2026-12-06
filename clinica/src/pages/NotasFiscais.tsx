@@ -116,7 +116,7 @@ export function NotasFiscais() {
     if (error) { toast(erroMsg(error), 'erro'); return }
     toast(`Movida para "${prox.rotulo}"`)
     if (prox.id === 'enviada_paciente' && nf.telefone) {
-      window.open(linkWhatsApp(nf.telefone, `Olá, ${nf.paciente_nome}! Segue sua nota fiscal referente ao atendimento na Clínica da Dor Medianeira.`), '_blank')
+      window.open(linkWhatsApp(nf.telefone, `Olá, ${nf.paciente_nome}! Segue sua nota fiscal referente ao atendimento na ${cad.config?.nome_clinica || 'clínica'}.`), '_blank')
     }
     carregar()
   }

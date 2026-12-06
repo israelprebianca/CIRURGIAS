@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { aplicarCor, preencherTexto } from './marca'
 import type {
-  Config, Convenio, Hospital, Origem, Papel, PrecoConvenio, Procedimento, Profile, Simples,
+  CategoriaAtendimento, Config, Convenio, Hospital, Origem, Papel, PrecoConvenio, Procedimento, Profile, Simples,
 } from './types'
 
 export interface Cadastros {
@@ -15,11 +16,12 @@ export interface Cadastros {
   categoriasDespesa: Simples[]
   hospitais: Hospital[]
   usuarios: Profile[]
+  categorias: CategoriaAtendimento[]
 }
 
 const vazio: Cadastros = {
   config: null, convenios: [], procedimentos: [], precos: [], origens: [],
-  tiposPendencia: [], categoriasDespesa: [], hospitais: [], usuarios: [],
+  tiposPendencia: [], categoriasDespesa: [], hospitais: [], usuarios: [], categorias: [],
 }
 
 interface Ctx {
@@ -35,6 +37,12 @@ interface Ctx {
   veFinanceiro: boolean
   profissionais: Profile[]
   nomeUsuario: (id: string | null | undefined) => string
+  /** nome da categoria de atendimento */
+  nomeCategoria: (chave: string | null | undefined) => string
+  /** categorias que podem ser usadas em procedimentos (ativas, sem as internas) */
+  categoriasUso: CategoriaAtendimento[]
+  /** troca {clinica}, {medico}, {cidade} (e as variáveis extras) no texto */
+  preencher: (texto: string, extra?: Record<string, string | null | undefined>) => string
 }
 
 const AppCtx = createContext<Ctx>(null as unknown as Ctx)
@@ -58,7 +66,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const recarregarCadastros = useCallback(async () => {
     const q = <T,>(p: PromiseLike<{ data: T[] | null }>) => p.then(r => r.data || [])
-    const [config, convenios, procedimentos, precos, origens, tiposPendencia, categoriasDespesa, hospitais, usuarios] =
+    const [config, convenios, procedimentos, precos, origens, tiposPendencia, categoriasDespesa, hospitais, usuarios, categorias] =
       await Promise.all([
         supabase.from('config').select('*').maybeSingle().then(r => r.data as Config | null),
         q<Convenio>(supabase.from('convenios').select('*').order('ordem').order('nome')),
@@ -69,9 +77,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         q<Simples>(supabase.from('categorias_despesa').select('*').order('ordem').order('nome')),
         q<Hospital>(supabase.from('hospitais').select('*').order('nome')),
         q<Profile>(supabase.from('profiles').select('*').order('nome')),
+        q<CategoriaAtendimento>(supabase.from('categorias_atendimento').select('*').order('ordem').order('nome')),
       ])
     if (!config) setFalha(true)
-    setCad({ config, convenios, procedimentos, precos, origens, tiposPendencia, categoriasDespesa, hospitais, usuarios })
+    setCad({ config, convenios, procedimentos, precos, origens, tiposPendencia, categoriasDespesa, hospitais, usuarios, categorias })
+    if (config) { aplicarCor(config.cor_primaria); document.title = config.nome_clinica }
   }, [])
 
   useEffect(() => {
@@ -100,6 +110,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<Ctx>(() => {
     const papel = perfil?.ativo ? perfil.papel : null
     const mapa = new Map(cad.usuarios.map(u => [u.id, u.nome]))
+    const cats = new Map(cad.categorias.map(c => [c.chave, c.nome]))
+    const vars = { clinica: cad.config?.nome_clinica, medico: cad.config?.medico_principal, cidade: cad.config?.cidade }
     return {
       session, perfil, carregando, falha, cad, recarregarCadastros,
       recarregarPerfil: async () => { await carregarPerfil(session) },
@@ -108,6 +120,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       veFinanceiro: papel === 'gestor' || papel === 'financeiro',
       profissionais: cad.usuarios.filter(u => u.ativo && u.atende),
       nomeUsuario: id => (id && mapa.get(id)) || '—',
+      nomeCategoria: c => (c && cats.get(c)) || c || '—',
+      categoriasUso: cad.categorias.filter(c => c.ativo && !c.sistema),
+      preencher: (texto, extra) => preencherTexto(texto, { ...vars, ...extra }),
     }
   }, [session, perfil, carregando, falha, cad, recarregarCadastros, carregarPerfil])
 

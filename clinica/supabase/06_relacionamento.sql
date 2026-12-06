@@ -216,18 +216,18 @@ language sql stable security definer set search_path = public as $$
      where pl.data_fim < public.hoje() and pl.data_fim >= public.hoje() - 180
     union all
     select u.paciente_id,
-           case when u.categoria in ('dor', 'regenerativa') then 'pos_procedimento' else 'sem_retorno' end,
+           case when exists (select 1 from public.categorias_atendimento k where k.chave = u.categoria and k.reavaliacao) then 'pos_procedimento' else 'sem_retorno' end,
            2
       from ult u, cfg
      where (u.tipo in ('particular', 'plano') or (cfg.rastreio_incluir_convenio and u.tipo = 'convenio'))
-       and u.data <= public.hoje() - case when u.categoria in ('dor', 'regenerativa')
+       and u.data <= public.hoje() - case when exists (select 1 from public.categorias_atendimento k where k.chave = u.categoria and k.reavaliacao)
                                           then cfg.rastreio_proc_dias else cfg.rastreio_dias end
     union all
     -- lead: cadastrado, nunca consultou, ainda "novo contato"
     select p.id, 'lead_sem_agendamento', 3
       from public.pacientes p, cfg
      where p.situacao_lead = 'novo'
-       and (p.created_at at time zone 'America/Sao_Paulo')::date between public.hoje() - 60 and public.hoje() - cfg.lead_dias
+       and (p.created_at at time zone public.fuso())::date between public.hoje() - 60 and public.hoje() - cfg.lead_dias
        and not exists (select 1 from public.atendimentos a where a.paciente_id = p.id)
        and not exists (select 1 from public.planos x where x.paciente_id = p.id)
   ),
@@ -240,14 +240,14 @@ language sql stable security definer set search_path = public as $$
      order by c.paciente_id, c.created_at desc
   )
   select p.id, p.nome, p.telefone,
-         u.data, coalesce(public.hoje() - u.data, public.hoje() - (p.created_at at time zone 'America/Sao_Paulo')::date)::int,
+         u.data, coalesce(public.hoje() - u.data, public.hoje() - (p.created_at at time zone public.fuso())::date)::int,
          u.descricao, u.categoria, u.tipo,
          coalesce(u.profissional_id, pl.profissional_id), coalesce(v.visitas, 0),
          e.motivo, pl.nome, pl.data_fim,
          ct.created_at, ct.resultado, ct.observacao,
          (select count(*)::int from public.contatos_rastreio c2
            where c2.paciente_id = p.id and c2.created_at::date >= coalesce(u.data, '1900-01-01')),
-         (p.created_at at time zone 'America/Sao_Paulo')::date, o.nome, p.interesse
+         (p.created_at at time zone public.fuso())::date, o.nome, p.interesse
     from escolhido e
     join public.pacientes p on p.id = e.paciente_id
     left join public.origens o on o.id = p.origem_id
@@ -278,17 +278,17 @@ insert into public.mensagens (categoria, titulo, texto, ordem)
 select v.categoria, v.titulo, v.texto, v.ordem
 from (values
 ('Rastreio', 'Rastreio: lead sem agendamento',
-'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira 😊
+'Olá, {paciente}! Aqui é da {clinica} 😊
 
-Você entrou em contato com a gente há alguns dias. Conseguiu resolver? Se ainda estiver com dor, posso ver um horário com o Dr. Israel para você.
+Você entrou em contato com a gente há alguns dias. Conseguiu resolver? Se ainda estiver com dor, posso ver um horário com o {medico} para você.
 
 Fico à disposição para tirar qualquer dúvida.', 73),
 ('Rastreio', 'Rastreio: orçamento em aberto',
-'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira.
+'Olá, {paciente}! Aqui é da {clinica}.
 
-Passando para saber se ficou alguma dúvida sobre o {procedimento} que o Dr. Israel indicou. Posso explicar como funciona, as formas de pagamento ou já reservar uma data para você.', 74),
+Passando para saber se ficou alguma dúvida sobre o {procedimento} que o {medico} indicou. Posso explicar como funciona, as formas de pagamento ou já reservar uma data para você.', 74),
 ('Relacionamento', 'Pesquisa de satisfação',
-'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira 😊
+'Olá, {paciente}! Aqui é da {clinica} 😊
 
 Queremos saber como foi seu atendimento. De 0 a 10, quanto você recomendaria a clínica para um amigo ou familiar?
 
@@ -301,11 +301,11 @@ Se puder, deixe sua avaliação no Google. Leva menos de 1 minuto e ajuda outras
 ('Relacionamento', 'Aniversário',
 'Feliz aniversário, {paciente}! 🎉
 
-Toda a equipe da Clínica da Dor Medianeira e o Dr. Israel desejam um novo ano com muita saúde e sem dor. Conte sempre com a gente!', 82),
+Toda a equipe da {clinica} e o {medico} desejam um novo ano com muita saúde e sem dor. Conte sempre com a gente!', 82),
 ('Relacionamento', 'Agradecimento por indicação',
-'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira 😊
+'Olá, {paciente}! Aqui é da {clinica} 😊
 
-Queremos agradecer de coração por indicar {indicado} para o Dr. Israel. A sua confiança é o maior reconhecimento do nosso trabalho. Muito obrigado!', 83)
+Queremos agradecer de coração por indicar {indicado} para o {medico}. A sua confiança é o maior reconhecimento do nosso trabalho. Muito obrigado!', 83)
 ) as v(categoria, titulo, texto, ordem)
 where not exists (select 1 from public.mensagens m where m.titulo = v.titulo);
 

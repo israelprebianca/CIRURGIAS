@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { LogoClinica } from './Marca'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useApp } from '../app-context'
@@ -105,9 +106,9 @@ export function Layout() {
       <header className="topo">
         <button className="btn-icone so-celular" aria-label="Menu" onClick={() => setMenuAberto(a => !a)}>☰</button>
         <div className="marca" onClick={() => nav('/')}>
-          <span className="marca-icone">✚</span>
+          <LogoClinica logo={cad.config?.logo} className="marca-icone" />
           <div>
-            <div className="marca-nome">{cad.config?.nome_clinica || 'Clínica da Dor Medianeira'}</div>
+            <div className="marca-nome">{cad.config?.nome_clinica || 'Gestão da clínica'}</div>
             <div className="marca-sub">{perfil?.nome} · {papel ? PAPEIS[papel] : ''}</div>
           </div>
         </div>

@@ -12,6 +12,7 @@ import { addDias, brl, dataBR, dataHoraBR, diasAte, erroMsg, fmtTel, hoje, linkW
    Modelos de mensagem (menu Mensagens), com texto padrão de reserva
    --------------------------------------------------------------------- */
 export function useModelos() {
+  const { preencher } = useApp()
   const [msgs, setMsgs] = useState<Mensagem[]>([])
   useEffect(() => {
     supabase.from('mensagens').select('*').eq('ativo', true).then(({ data }) => setMsgs((data as Mensagem[]) || []))
@@ -19,10 +20,8 @@ export function useModelos() {
   return useCallback((titulo: string, padrao: string, vars: Record<string, string>) => {
     const m = msgs.find(x => x.titulo === titulo)
     if (m) supabase.rpc('registrar_uso_mensagem', { mensagem: m.id }).then(() => {})
-    let t = m?.texto || padrao
-    for (const [k, v] of Object.entries(vars)) t = t.split(`{${k}}`).join(v)
-    return t
-  }, [msgs])
+    return preencher(m?.texto || padrao, vars)
+  }, [msgs, preencher])
 }
 
 export const linkPesquisa = (token: string) => `${window.location.origin}/pesquisa/${token}`
@@ -194,7 +193,7 @@ export function AbaOrcamentos() {
 
   function whatsapp(o: Orcamento) {
     abrirWhats(o.pacientes?.telefone, modelo('Rastreio: orçamento em aberto',
-      'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Ficou alguma dúvida sobre o {procedimento}? Posso explicar as formas de pagamento ou já reservar uma data para você.',
+      'Olá, {paciente}! Aqui é da {clinica}. Ficou alguma dúvida sobre o {procedimento}? Posso explicar as formas de pagamento ou já reservar uma data para você.',
       { paciente: primeiro(o.pacientes?.nome), procedimento: o.descricao }))
     setContato(o)
   }
@@ -343,7 +342,7 @@ export function AbaNps() {
     const token = crypto.randomUUID()
     // abre o WhatsApp antes de gravar, para o navegador não bloquear a janela
     abrirWhats(x.telefone, modelo('Pesquisa de satisfação',
-      'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Queremos saber como foi seu atendimento. Responda em 10 segundos pelo link: {link}',
+      'Olá, {paciente}! Aqui é da {clinica}. Queremos saber como foi seu atendimento. Responda em 10 segundos pelo link: {link}',
       { paciente: primeiro(x.nome), link: linkPesquisa(token) }))
     const { error } = await supabase.from('pesquisas_satisfacao').insert({ paciente_id: x.paciente_id, atendimento_id: x.atendimento_id, profissional_id: x.profissional_id, token })
     if (error) toast(erroMsg(error), 'erro'); else { toast('Pesquisa enviada. A resposta do paciente aparece aqui sozinha.'); carregar() }
@@ -460,7 +459,7 @@ export function AbaAniversarios() {
   useEffect(() => { carregar() }, [carregar])
 
   async function parabens(a: Aniversario) {
-    abrirWhats(a.p.telefone, modelo('Aniversário', 'Feliz aniversário, {paciente}! 🎉 A equipe da Clínica da Dor Medianeira deseja muita saúde!', { paciente: primeiro(a.p.nome) }))
+    abrirWhats(a.p.telefone, modelo('Aniversário', 'Feliz aniversário, {paciente}! 🎉 A equipe da {clinica} deseja muita saúde!', { paciente: primeiro(a.p.nome) }))
     const { error } = await supabase.from('pacientes').update({ aniversario_msg_ano: Number(a.data.slice(0, 4)) }).eq('id', a.p.id)
     if (error) toast(erroMsg(error), 'erro'); else carregar()
   }
@@ -516,7 +515,7 @@ export function AbaIndicacoes() {
     if (error) toast(erroMsg(error), 'erro'); else { toast('Marcado como agradecido'); carregar() }
   }
   const texto = (i: Indicacao) => modelo('Agradecimento por indicação',
-    'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Muito obrigado por indicar {indicado} para o Dr. Israel!',
+    'Olá, {paciente}! Aqui é da {clinica}. Muito obrigado por indicar {indicado} para o {medico}!',
     { paciente: primeiro(i.indicado_por), indicado: primeiro(i.nome) })
 
   async function agradecer(i: Indicacao) {

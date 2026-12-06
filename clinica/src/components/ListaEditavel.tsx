@@ -32,15 +32,15 @@ function doFormBruto(c: Coluna, v: unknown) {
   return s === '' ? null : s
 }
 
-function LinhaEdit({ tabela, colunas, linha, novos, onSalvo, permiteExcluir }: {
-  tabela: string; colunas: Coluna[]; linha: Linha; novos: Record<string, unknown>; onSalvo: () => void; permiteExcluir: boolean
+function LinhaEdit({ tabela, colunas, linha, novos, onSalvo, permiteExcluir, pk }: {
+  tabela: string; colunas: Coluna[]; linha: Linha; novos: Record<string, unknown>; onSalvo: () => void; permiteExcluir: boolean; pk: string
 }) {
   const toast = useToast()
   const inicial = () => Object.fromEntries(colunas.map(c => [c.campo, paraForm(c, linha[c.campo])]))
   const [f, setF] = useState<Record<string, unknown>>(inicial)
   useEffect(() => { setF(inicial()) }, [linha]) // eslint-disable-line react-hooks/exhaustive-deps
   const sujo = colunas.some(c => f[c.campo] !== paraForm(c, linha[c.campo]))
-  const nova = !linha.id
+  const nova = !linha[pk]
 
   async function salvar() {
     for (const c of colunas) {
@@ -48,7 +48,7 @@ function LinhaEdit({ tabela, colunas, linha, novos, onSalvo, permiteExcluir }: {
     }
     const reg = Object.fromEntries(colunas.map(c => [c.campo, doForm(c, f[c.campo])])
       .filter(([, v]) => !nova || v != null))
-    const r = nova ? await supabase.from(tabela).insert({ ...novos, ...reg }) : await supabase.from(tabela).update(reg).eq('id', linha.id!)
+    const r = nova ? await supabase.from(tabela).insert({ ...novos, ...reg }) : await supabase.from(tabela).update(reg).eq(pk, linha[pk] as string)
     if (r.error) { toast(erroMsg(r.error), 'erro'); return }
     toast('Salvo')
     if (nova) setF(inicial())
@@ -56,7 +56,7 @@ function LinhaEdit({ tabela, colunas, linha, novos, onSalvo, permiteExcluir }: {
   }
   async function excluir() {
     if (!confirmar('Excluir este item? Se ele já foi usado em lançamentos, prefira desmarcar "Ativo".')) return
-    const r = await supabase.from(tabela).delete().eq('id', linha.id!)
+    const r = await supabase.from(tabela).delete().eq(pk, linha[pk] as string)
     if (r.error) { toast(r.error.message.includes('foreign key') ? 'Este item já foi usado. Desmarque "Ativo" em vez de excluir.' : erroMsg(r.error), 'erro'); return }
     onSalvo()
   }
@@ -88,8 +88,10 @@ function LinhaEdit({ tabela, colunas, linha, novos, onSalvo, permiteExcluir }: {
   )
 }
 
-export function ListaEditavel({ tabela, colunas, linhas, onMudou, novos = {}, permiteExcluir = true }: {
+export function ListaEditavel({ tabela, colunas, linhas, onMudou, novos = {}, permiteExcluir = true, pk = 'id' }: {
   tabela: string; colunas: Coluna[]; linhas: Linha[]; onMudou: () => void; novos?: Record<string, unknown>; permiteExcluir?: boolean
+  /** coluna da chave primária (padrão: id) */
+  pk?: string
 }) {
   const vazia: Linha = Object.fromEntries(colunas.map(c => [c.campo, c.tipo === 'bool' ? c.campo === 'ativo' : null]))
   return (
@@ -97,8 +99,8 @@ export function ListaEditavel({ tabela, colunas, linhas, onMudou, novos = {}, pe
       <table className="tabela tabela-edit">
         <thead><tr>{colunas.map(c => <th key={c.campo}>{c.rotulo}</th>)}<th></th></tr></thead>
         <tbody>
-          <LinhaEdit key="novo" tabela={tabela} colunas={colunas} linha={vazia} novos={novos} onSalvo={onMudou} permiteExcluir={false} />
-          {linhas.map(l => <LinhaEdit key={l.id} tabela={tabela} colunas={colunas} linha={l} novos={novos} onSalvo={onMudou} permiteExcluir={permiteExcluir} />)}
+          <LinhaEdit key="novo" tabela={tabela} colunas={colunas} linha={vazia} novos={novos} onSalvo={onMudou} permiteExcluir={false} pk={pk} />
+          {linhas.map(l => <LinhaEdit key={String(l[pk])} tabela={tabela} colunas={colunas} linha={l} novos={novos} onSalvo={onMudou} permiteExcluir={permiteExcluir} pk={pk} />)}
         </tbody>
       </table>
     </div>

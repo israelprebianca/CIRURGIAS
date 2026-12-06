@@ -76,11 +76,11 @@ language sql stable security definer set search_path = public as $$
      where pl.data_fim < public.hoje() and pl.data_fim >= public.hoje() - 180
     union all
     select u.paciente_id,
-           case when u.categoria in ('dor', 'regenerativa') then 'pos_procedimento' else 'sem_retorno' end,
+           case when exists (select 1 from public.categorias_atendimento k where k.chave = u.categoria and k.reavaliacao) then 'pos_procedimento' else 'sem_retorno' end,
            2
       from ult u, cfg
      where (u.tipo in ('particular', 'plano') or (cfg.rastreio_incluir_convenio and u.tipo = 'convenio'))
-       and u.data <= public.hoje() - case when u.categoria in ('dor', 'regenerativa')
+       and u.data <= public.hoje() - case when exists (select 1 from public.categorias_atendimento k where k.chave = u.categoria and k.reavaliacao)
                                           then cfg.rastreio_proc_dias else cfg.rastreio_dias end
   ),
   escolhido as (
@@ -134,7 +134,7 @@ language sql stable security definer set search_path = public as $$
            select 1 from public.atendimentos a
             where a.paciente_id = c.paciente_id and a.data >= c.created_at::date and a.categoria <> 'plano'))::int
     from public.contatos_rastreio c
-   where c.created_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo')
+   where c.created_at >= date_trunc('month', now() at time zone public.fuso())
      and public.usuario_ativo()
 $$;
 
@@ -146,21 +146,21 @@ insert into public.mensagens (categoria, titulo, texto, ordem)
 select v.categoria, v.titulo, v.texto, v.ordem
 from (values
 ('Rastreio', 'Rastreio: sem retorno',
-'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira 😊
+'Olá, {paciente}! Aqui é da {clinica} 😊
 
-O Dr. Israel pediu para saber como você está desde a sua última consulta. A dor melhorou?
+O {medico} pediu para saber como você está desde a sua última consulta. A dor melhorou?
 
 Se quiser, posso verificar um horário para uma consulta de reavaliação. Assim ele acompanha sua evolução e ajusta o tratamento, se for preciso.', 70),
 ('Rastreio', 'Rastreio: pós-procedimento',
-'Olá, {paciente}! Tudo bem? Aqui é da Clínica da Dor Medianeira.
+'Olá, {paciente}! Tudo bem? Aqui é da {clinica}.
 
-Já faz algumas semanas do seu procedimento e o Dr. Israel gostaria de saber como você está. Como está a dor?
+Já faz algumas semanas do seu procedimento e o {medico} gostaria de saber como você está. Como está a dor?
 
 A reavaliação é importante para ver o resultado e planejar os próximos passos. Posso agendar um horário para você?', 71),
 ('Rastreio', 'Rastreio: plano encerrado',
-'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira 😊
+'Olá, {paciente}! Aqui é da {clinica} 😊
 
-Seu plano de acompanhamento terminou e queremos saber como você está. Para manter os resultados, podemos renovar o acompanhamento com o Dr. Israel.
+Seu plano de acompanhamento terminou e queremos saber como você está. Para manter os resultados, podemos renovar o acompanhamento com o {medico}.
 
 Quer que eu te passe as opções e já reserve seu próximo horário?', 72)
 ) as v(categoria, titulo, texto, ordem)

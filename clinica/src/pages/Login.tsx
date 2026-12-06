@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { LogoClinica, useMarcaPublica } from '../components/Marca'
 import { supabase, configurado } from '../supabase'
 import { Campo, useToast } from '../components/ui'
 import { erroMsg } from '../util'
 
 export function Login() {
   const toast = useToast()
+  const marca = useMarcaPublica()
   const [modo, setModo] = useState<'entrar' | 'cadastrar' | 'esqueci'>('entrar')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -42,8 +44,8 @@ export function Login() {
   return (
     <div className="login">
       <form className="login-caixa" onSubmit={enviar}>
-        <div className="login-marca">✚</div>
-        <h1>Clínica da Dor Medianeira</h1>
+        <LogoClinica logo={marca?.logo} className="login-marca" />
+        <h1>{marca?.nome || 'Gestão da clínica'}</h1>
         <p className="mudo">Sistema de gestão</p>
         {!configurado && (
           <div className="alerta alerta-erro">

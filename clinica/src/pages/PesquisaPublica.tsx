@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { erroMsg } from '../util'
+import { LogoClinica, useMarcaPublica } from '../components/Marca'
 
 interface Info { primeiro_nome: string; clinica: string; respondida: boolean; expirada: boolean }
 
 /** Página aberta pelo paciente (sem login) a partir do link enviado no WhatsApp. */
 export function PesquisaPublica({ token }: { token: string }) {
+  const marca = useMarcaPublica()
   const [info, setInfo] = useState<Info | null | 'erro'>(null)
   const [nota, setNota] = useState<number | null>(null)
   const [coment, setComent] = useState('')
@@ -35,7 +37,7 @@ export function PesquisaPublica({ token }: { token: string }) {
     window.location.href = (fim as { google: string }).google
   }
 
-  const clinica = info && info !== 'erro' ? info.clinica : 'Clínica da Dor Medianeira'
+  const clinica = info && info !== 'erro' ? info.clinica : marca?.nome || ''
   let corpo
   if (info === null) corpo = <p className="mudo">Carregando…</p>
   else if (info === 'erro') corpo = <p>Link inválido. Confira se copiou o endereço completo da mensagem.</p>
@@ -80,7 +82,7 @@ export function PesquisaPublica({ token }: { token: string }) {
   return (
     <div className="tela-cheia">
       <div className="login-caixa pesquisa-caixa">
-        <div className="login-marca">✚</div>
+        <LogoClinica logo={marca?.logo} className="login-marca" />
         <div className="mudo pequeno" style={{ marginBottom: 8 }}>{clinica}</div>
         {corpo}
       </div>

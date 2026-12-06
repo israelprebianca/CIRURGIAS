@@ -1,6 +1,6 @@
 {
-  "name": "Clínica da Dor Medianeira — Gestão",
-  "short_name": "Clínica da Dor",
+  "name": "Gestão da Clínica",
+  "short_name": "Gestão da Clínica",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

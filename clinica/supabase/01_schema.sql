@@ -1,5 +1,5 @@
 -- =====================================================================
--- Clínica da Dor Medianeira — Sistema de gestão
+-- Sistema de gestão da clínica
 -- 01_schema.sql: tabelas, funções, permissões (RLS), gatilhos e storage
 -- Execute no Supabase: SQL Editor → cole este arquivo → Run.
 -- Depois execute 02_dados_iniciais.sql.
@@ -19,13 +19,26 @@ exception when duplicate_object then null; end $$;
 -- ---------------------------------------------------------------------
 create table if not exists public.config (
   id                     int primary key default 1 check (id = 1),
-  nome_clinica           text not null default 'Clínica da Dor Medianeira',
+  nome_clinica           text not null default 'Minha Clínica',
   repasse_medico_padrao  numeric(5,2) not null default 70 check (repasse_medico_padrao between 0 and 100),
   nf_alerta_dias         int not null default 3,
   pendencia_prazo_dias   int not null default 2,
   atualizado_em          timestamptz not null default now()
 );
 insert into public.config (id) values (1) on conflict do nothing;
+
+-- Identidade da clínica (Configurações → Clínica). Ver também 08_personalizacao.sql
+alter table public.config add column if not exists medico_principal text;
+alter table public.config add column if not exists cidade text;
+alter table public.config add column if not exists cor_primaria text not null default '#185FA5';
+alter table public.config add column if not exists logo text;          -- imagem pequena (data URL)
+alter table public.config add column if not exists fuso text not null default 'America/Sao_Paulo';
+alter table public.config add column if not exists email_dono text;    -- quem vira gestor ao se cadastrar
+
+create or replace function public.fuso() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select fuso from public.config where id = 1), 'America/Sao_Paulo')
+$$;
 
 -- ---------------------------------------------------------------------
 -- Usuários (perfil ligado ao login do Supabase)
@@ -45,7 +58,7 @@ create table if not exists public.profiles (
 
 -- Data de hoje no fuso da clínica
 create or replace function public.hoje() returns date
-language sql stable as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
+language sql stable as $$ select (now() at time zone public.fuso())::date $$;
 
 -- Papel do usuário logado (somente se ativo)
 create or replace function public.meu_papel() returns public.papel
@@ -145,11 +158,24 @@ create table if not exists public.convenios (
   created_at             timestamptz not null default now()
 );
 
+-- Categorias de atendimento (editáveis em Configurações → Categorias)
+-- reavaliacao = entra no rastreio "pós-procedimento"; sistema = usada internamente, não editável
+create table if not exists public.categorias_atendimento (
+  chave        text primary key default substr(md5(random()::text), 1, 10),
+  nome         text not null,
+  reavaliacao  boolean not null default false,
+  ordem        int not null default 0,
+  ativo        boolean not null default true,
+  sistema      boolean not null default false
+);
+insert into public.categorias_atendimento (chave, nome, ordem, sistema)
+values ('plano', 'Plano de acompanhamento', 900, true) on conflict (chave) do nothing;
+
 -- Procedimentos e exames do consultório
 create table if not exists public.procedimentos (
   id                uuid primary key default gen_random_uuid(),
   nome              text not null,
-  categoria         text not null check (categoria in ('consulta', 'retorno', 'dor', 'regenerativa', 'exame', 'outro')),
+  categoria         text not null references public.categorias_atendimento (chave) on update cascade,
   codigo_tuss       text,
   valor_particular  numeric(12,2),
   botao_rapido      boolean not null default false, -- aparece como atalho na tela da secretária
@@ -232,7 +258,7 @@ create table if not exists public.atendimentos (
   profissional_id     uuid not null references public.profiles (id),
   procedimento_id     uuid references public.procedimentos (id),
   descricao           text,                 -- nome do procedimento no momento do lançamento
-  categoria           text not null check (categoria in ('consulta', 'retorno', 'dor', 'regenerativa', 'exame', 'outro')),
+  categoria           text not null references public.categorias_atendimento (chave) on update cascade,
   tipo                text not null check (tipo in ('particular', 'convenio', 'cortesia')),
   convenio_id         uuid references public.convenios (id),
   valor               numeric(12,2) not null default 0 check (valor >= 0),
@@ -606,6 +632,7 @@ alter table public.convenios                enable row level security;
 alter table public.procedimentos            enable row level security;
 alter table public.precos_convenio          enable row level security;
 alter table public.origens                  enable row level security;
+alter table public.categorias_atendimento   enable row level security;
 alter table public.tipos_pendencia          enable row level security;
 alter table public.categorias_despesa       enable row level security;
 alter table public.hospitais                enable row level security;
@@ -648,7 +675,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['convenios', 'procedimentos', 'precos_convenio', 'origens', 'tipos_pendencia',
-                           'hospitais', 'procedimentos_cirurgicos', 'mensagens']
+                           'hospitais', 'procedimentos_cirurgicos', 'mensagens', 'categorias_atendimento']
   loop
     execute format('create policy %I_ler on public.%I for select using (public.usuario_ativo())', t, t);
     execute format('create policy %I_gestor on public.%I for all using (public.eh_gestor()) with check (public.eh_gestor())', t, t);
