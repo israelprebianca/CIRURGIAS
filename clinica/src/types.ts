@@ -19,11 +19,12 @@ export interface Config {
   repasse_medico_padrao: number
   nf_alerta_dias: number
   pendencia_prazo_dias: number
+  link_controle_cirurgico: string | null
 }
 
 export interface Convenio { id: string; nome: string; prazo_pagamento_dias: number | null; ativo: boolean; ordem: number }
 
-export type Categoria = 'consulta' | 'retorno' | 'dor' | 'regenerativa' | 'exame' | 'outro'
+export type Categoria = 'consulta' | 'retorno' | 'dor' | 'regenerativa' | 'exame' | 'outro' | 'plano'
 
 export interface Procedimento {
   id: string
@@ -53,7 +54,7 @@ export interface Paciente {
   created_at: string
 }
 
-export type TipoAtendimento = 'particular' | 'convenio' | 'cortesia'
+export type TipoAtendimento = 'particular' | 'convenio' | 'cortesia' | 'plano'
 
 export interface Atendimento {
   id: string
@@ -70,10 +71,13 @@ export interface Atendimento {
   parcelas: number
   repasse_percentual: number | null
   observacoes: string | null
+  plano_id: string | null
   criado_por: string
   created_at: string
   pacientes?: { nome: string; origem_id: string | null; indicado_por: string | null; created_at: string } | null
 }
+
+export type StatusPendencia = 'aberta' | 'em_resolucao' | 'resolvida' | 'cancelada'
 
 export interface Pendencia {
   id: string
@@ -84,13 +88,14 @@ export interface Pendencia {
   descricao: string | null
   prazo: string | null
   prioridade: 'baixa' | 'normal' | 'alta' | 'urgente'
-  status: 'aberta' | 'resolvida' | 'cancelada'
+  status: StatusPendencia
   resposta: string | null
   criado_por: string
   created_at: string
   resolvido_por: string | null
   resolvido_em: string | null
   ciente_em: string | null
+  em_resolucao_em: string | null
 }
 
 export type StatusNF = 'solicitada_paciente' | 'solicitada_contabilidade' | 'recebida_contabilidade' | 'enviada_paciente'
@@ -203,3 +208,40 @@ export interface Anexo {
 }
 
 export interface Notificacao { id: string; titulo: string; corpo: string | null; link: string | null; lida: boolean; created_at: string }
+
+export interface PlanoModelo {
+  id: string
+  nome: string
+  descricao: string | null
+  qtd_consultas: number
+  duracao_dias: number
+  valor: number | null
+  ativo: boolean
+  ordem: number
+}
+
+export interface Plano {
+  id: string
+  paciente_id: string
+  modelo_id: string | null
+  nome: string
+  descricao: string | null
+  profissional_id: string
+  data_venda: string
+  data_inicio: string
+  data_fim: string
+  qtd_consultas: number
+  valor: number
+  forma_pagamento: string | null
+  parcelas: number
+  status: 'ativo' | 'concluido' | 'cancelado'
+  observacoes: string | null
+  atendimento_id: string | null
+  vendido_por: string
+  created_at: string
+  usadas: number
+  restantes: number
+  pacientes?: { nome: string; telefone: string | null } | null
+}
+
+export interface PlanoUso { id: string; plano_id: string; data: string; atendimento_id: string | null; observacao: string | null; registrado_por: string; created_at: string }

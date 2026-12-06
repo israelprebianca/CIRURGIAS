@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useApp } from '../app-context'
-import type { Atendimento, Cirurgia, NotaFiscal, Paciente, Pendencia } from '../types'
+import type { Atendimento, Cirurgia, NotaFiscal, Paciente, Pendencia, Plano } from '../types'
 import { NovoAtendimento } from './Atendimentos'
-import { NovaPendencia } from './Pendencias'
+import { MinhasPendencias, NovaPendencia } from './Pendencias'
+import { alertasPlano } from './Planos'
 import { FormNF, ETAPAS_NF } from './NotasFiscais'
 import { alertasCirurgia, ETAPAS } from './Cirurgias'
 import { Campo, Carregando } from '../components/ui'
@@ -28,27 +29,33 @@ function useAcoes() {
   const carregar = useCallback(async () => {
     const lista: Acao[] = []
     const vePend = eh('gestor', 'secretaria', 'medico')
-    const [pend, resolv, nfs, cirs, caixa] = await Promise.all([
-      vePend ? supabase.from('pendencias').select('*').eq('status', 'aberta') : Promise.resolve({ data: [] }),
+    const [pend, resolv, nfs, cirs, caixa, planos] = await Promise.all([
+      vePend ? supabase.from('pendencias').select('*').in('status', ['aberta', 'em_resolucao']).neq('profissional_id', uid) : Promise.resolve({ data: [] }),
       vePend ? supabase.from('pendencias').select('*').eq('status', 'resolvida').is('ciente_em', null).gte('resolvido_em', addDias(hoje(), -15)) : Promise.resolve({ data: [] }),
       equipe ? supabase.from('notas_fiscais').select('*').neq('status', 'enviada_paciente') : Promise.resolve({ data: [] }),
       supabase.from('cirurgias').select('*, pacientes(nome, telefone)').in('etapa', ['indicada', 'autorizacao', 'a_agendar', 'agendada']),
       equipe ? supabase.from('caixa_fechamentos').select('id').eq('usuario_id', uid).eq('data', hoje()) : Promise.resolve({ data: [{}] }),
+      equipe ? supabase.from('planos_resumo').select('*, pacientes(nome, telefone)').eq('status', 'ativo') : Promise.resolve({ data: [] }),
     ])
     for (const p of (resolv.data as Pendencia[]) || []) {
       if (p.criado_por === uid || eh('secretaria')) {
         lista.push({ chave: 'r' + p.id, tom: 'ok', texto: `Resolvida: ${p.tipo}${p.paciente_nome ? ' — ' + p.paciente_nome : ''}`, detalhe: `por ${nomeUsuario(p.resolvido_por)}`, link: '/pendencias?id=' + p.id })
       }
     }
+    // as minhas pendências aparecem no painel "Minhas pendências"; aqui só as atrasadas dos outros
     for (const p of (pend.data as Pendencia[]) || []) {
-      const minha = p.profissional_id === uid
       const atrasada = p.prazo && diasAte(p.prazo) < 0
-      if (minha || (atrasada && equipe)) {
+      if (atrasada && (equipe || p.criado_por === uid)) {
         lista.push({
-          chave: 'p' + p.id, tom: atrasada ? 'erro' : p.prioridade === 'urgente' ? 'aviso' : 'info',
-          texto: `${minha ? 'Sua pendência' : 'Atrasada (' + nomeUsuario(p.profissional_id) + ')'}: ${p.tipo}${p.paciente_nome ? ' — ' + p.paciente_nome : ''}`,
-          detalhe: p.prazo ? 'prazo ' + dataBR(p.prazo) : undefined, link: '/pendencias?id=' + p.id,
+          chave: 'p' + p.id, tom: 'erro',
+          texto: `Pendência atrasada (${nomeUsuario(p.profissional_id)}): ${p.tipo}${p.paciente_nome ? ' — ' + p.paciente_nome : ''}`,
+          detalhe: 'prazo ' + dataBR(p.prazo), link: '/pendencias?id=' + p.id,
         })
+      }
+    }
+    for (const pl of (planos.data as Plano[]) || []) {
+      for (const a of alertasPlano(pl)) {
+        lista.push({ chave: 'pl' + pl.id + a.texto, tom: a.tom === 'erro' ? 'aviso' : a.tom, texto: `Plano de ${pl.pacientes?.nome}: ${a.texto}`, detalhe: 'oportunidade de renovação', link: '/planos?id=' + pl.id })
       }
     }
     const alertaNf = cad.config?.nf_alerta_dias ?? 3
@@ -139,10 +146,14 @@ function PainelSecretaria() {
         <button className="atalho" onClick={() => setModal('pend')}><span>📌</span>Nova pendência<kbd>P</kbd></button>
         <button className="atalho" onClick={() => setModal('nf')}><span>🧾</span>Nota fiscal<kbd>N</kbd></button>
         <button className="atalho" onClick={() => nav('/mensagens')}><span>💬</span>Mensagens WhatsApp<kbd>M</kbd></button>
+        <button className="atalho" onClick={() => nav('/planos')}><span>📋</span>Planos de acompanhamento</button>
         <button className="atalho" onClick={() => nav('/cirurgias')}><span>🏥</span>Cirurgias</button>
         <button className="atalho" onClick={() => nav('/caixa')}><span>💵</span>Fechar caixa</button>
       </div>
-      <PainelAcoes acoes={acoes} />
+      <div className="grade-paineis">
+        <MinhasPendencias />
+        <PainelAcoes acoes={acoes} />
+      </div>
       {modal === 'atend' && <NovoAtendimento onClose={() => setModal(null)} onSalvo={contar} />}
       {modal === 'pend' && <NovaPendencia onClose={() => setModal(null)} onSalvo={recarregar} />}
       {modal === 'nf' && <FormNF nf={null} onClose={() => { setModal(null); recarregar() }} onSalvo={() => {}} />}
@@ -185,6 +196,7 @@ function PainelMedico() {
         <Kpi rotulo="Produção do mês" valor={brl(total)} />
         <Kpi rotulo="Seu repasse estimado" valor={brl(repasse)} />
       </div>
+      <MinhasPendencias />
       <div className="grade-paineis">
         <PainelAcoes acoes={acoes} />
         <div className="painel">
@@ -284,8 +296,9 @@ export function Dashboard() {
       convenio: soma(at.filter(a => a.tipo === 'convenio')),
       dias,
       porCategoria: agrupa(a => CATEGORIAS[a.categoria]),
-      porPagador: agrupa(a => a.tipo === 'convenio' ? conv.get(a.convenio_id!) || 'Convênio' : a.tipo === 'cortesia' ? 'Cortesia' : 'Particular'),
-      porForma: agrupa(a => a.forma_pagamento ? FORMAS[a.forma_pagamento] : '—').filter(x => x.rotulo !== FORMAS.convenio && x.rotulo !== FORMAS.cortesia),
+      porPagador: agrupa(a => a.tipo === 'convenio' ? conv.get(a.convenio_id!) || 'Convênio' : a.tipo === 'cortesia' ? 'Cortesia'
+        : a.tipo === 'plano' ? 'Consultas de plano' : a.categoria === 'plano' ? 'Venda de planos' : 'Particular'),
+      porForma: agrupa(a => a.forma_pagamento ? FORMAS[a.forma_pagamento] : '—').filter(x => ![FORMAS.convenio, FORMAS.cortesia, FORMAS.plano].includes(x.rotulo)),
       porProcedimento: agrupa(a => a.descricao || '—').slice(0, 8),
       porOrigemValor: agrupa(a => a.pacientes?.origem_id ? orig.get(a.pacientes.origem_id) || '—' : 'Não informada'),
       novosPorOrigem: [...novosPorOrigem.entries()].map(([rotulo, valor]) => ({ rotulo, valor })).sort((a, b) => b.valor - a.valor),
@@ -311,6 +324,7 @@ export function Dashboard() {
         </div>
       </div>
 
+      <MinhasPendencias limite={6} />
       {!r || !dados ? <Carregando /> : (
         <>
           <div className="kpis">

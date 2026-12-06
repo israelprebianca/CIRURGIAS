@@ -9,7 +9,8 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 | **Painel da clínica**: faturamento, particular × convênio, por categoria, por profissional, repasse, despesas, resultado, **origem dos pacientes** e quem mais indicou | Gestor, financeiro |
 | **Tela rápida da secretária**: atalhos (teclas A, P, N, M) e lista "Precisa de ação agora" | Secretária |
 | **Atendimentos**: paciente, profissional, particular/convênio, procedimentos (valor preenchido pela tabela), forma de pagamento | Todos (cada um vê o que pode) |
-| **Pendências** dos profissionais, com anexo de arquivo e aviso para quem pediu | Gestor, secretária, médicos |
+| **Minhas pendências** no início de todos os perfis, com status **Pendente / Em resolução / Resolvido**, anexo de arquivo e aviso para quem pediu | Todos |
+| **Planos de acompanhamento**: venda, início e fim, consultas incluídas, consultas usadas, planos padrão e alerta de renovação | Gestor, financeiro, secretária (médico vê os seus) |
 | **Notas fiscais** em quadro: solicitada pelo paciente → solicitada à contabilidade → recebida → enviada | Gestor, financeiro, secretária |
 | **Cirurgias**: indicação → autorização do convênio → a agendar (com datas de preferência do paciente) → agendada → realizada | Gestor, secretária, médicos |
 | **Mensagens de WhatsApp** para quebrar objeções, incluindo "Quem é o Dr. Israel" | Todos |
@@ -33,8 +34,11 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 1. Em https://supabase.com crie um projeto novo. **Região: South America (São Paulo)**. Guarde a senha do banco.
 2. Menu **SQL Editor** → **New query** → cole todo o conteúdo de `supabase/01_schema.sql` → **Run**.
 3. Nova query → cole `supabase/02_dados_iniciais.sql` → **Run**.
-4. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
-5. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
+4. Nova query → cole `supabase/03_planos_e_pendencias.sql` → **Run**.
+
+> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03` em seguida.
+5. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
+6. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
 
 > A chave `service_role` **nunca** deve ser colocada no Netlify nem no código.
 
@@ -61,6 +65,7 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 Em **Configurações**:
 - **Procedimentos e exames**: ajuste os 5 exemplos e cadastre os seus, com o valor particular. Marque **Botão rápido** nos mais usados.
 - **Valores por convênio**: quanto Unimed, LAR, Frimesa etc. pagam por procedimento.
+- **Planos padrão**: os planos de acompanhamento que vocês vendem (nome, consultas incluídas, duração em dias, valor). Na venda, a secretária escolhe o modelo e o sistema preenche o resto.
 - **Hospitais** onde operam.
 - **Mensagens** (menu Mensagens): complete os trechos entre [colchetes], principalmente "Quem é o Dr. Israel". Revise conforme as regras de publicidade médica do CFM (sem promessa de resultado).
 
@@ -90,4 +95,9 @@ clinica/
 - **LGPD**: o sistema guarda o mínimo do paciente (nome, telefone, CPF, origem). O prontuário fica no sistema de prontuário de vocês. Arquivos ficam em armazenamento privado: só abre quem tem permissão, por link temporário.
 - **Plano do Supabase**: o gratuito pausa o projeto depois de 7 dias sem uso e não tem backup automático. Para uso real, o plano **Pro** (US$ 25/mês) tem backups diários.
 - **Histórico**: alterações em atendimentos, despesas, notas, cirurgias, usuários e preços ficam registradas (quem, quando, o que mudou) em Configurações → Histórico de alterações.
-- O **Controle Cirúrgico antigo** (`index.html` na raiz do repositório) continua funcionando como antes. A lista de procedimentos cirúrgicos dele já foi importada para o novo sistema.
+- O **Controle Cirúrgico** (`index.html` na raiz do repositório) é um aplicativo separado e **não é alterado** por este sistema. Em Configurações → Clínica e repasse dá para colocar o endereço dele, e aparece um atalho no menu do gestor. A lista de procedimentos cirúrgicos dele foi copiada para o módulo Cirurgias do novo sistema.
+
+### Como funcionam os planos de acompanhamento
+- **Venda**: a secretária escolhe o paciente, o plano padrão (ou "Personalizado"), as datas de início e fim, as consultas incluídas, o profissional e o pagamento. O valor da venda entra no financeiro como um lançamento "Plano de acompanhamento".
+- **Consultas usadas**: ao lançar um atendimento de um paciente com plano ativo, aparece o botão do plano em "Particular ou convênio". Escolhendo o plano, a consulta entra com valor R$ 0 (já foi paga na venda) e é descontada do saldo. Também dá para registrar uma consulta direto na tela do plano.
+- **Alertas**: planos que terminam em até 15 dias ou sem consultas restantes aparecem em "Precisa de ação agora" e na aba "Precisam de atenção", com botão de mensagem de renovação pelo WhatsApp.

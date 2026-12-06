@@ -10,7 +10,8 @@ interface Item { to: string; rotulo: string; icone: string; papeis: Papel[] }
 const MENU: Item[] = [
   { to: '/', rotulo: 'Início', icone: '🏠', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/atendimentos', rotulo: 'Atendimentos', icone: '🩺', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
-  { to: '/pendencias', rotulo: 'Pendências', icone: '📌', papeis: ['gestor', 'secretaria', 'medico'] },
+  { to: '/pendencias', rotulo: 'Pendências', icone: '📌', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
+  { to: '/planos', rotulo: 'Planos', icone: '📋', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/cirurgias', rotulo: 'Cirurgias', icone: '🏥', papeis: ['gestor', 'financeiro', 'secretaria', 'medico'] },
   { to: '/notas-fiscais', rotulo: 'Notas fiscais', icone: '🧾', papeis: ['gestor', 'financeiro', 'secretaria'] },
   { to: '/mensagens', rotulo: 'Mensagens', icone: '💬', papeis: ['gestor', 'secretaria', 'medico', 'financeiro'] },
@@ -120,6 +121,11 @@ export function Layout() {
               <span className="menu-icone" aria-hidden>{i.icone}</span>{i.rotulo}
             </NavLink>
           ))}
+          {cad.config?.link_controle_cirurgico && papel === 'gestor' && (
+            <a className="menu-item" href={cad.config.link_controle_cirurgico} target="_blank" rel="noreferrer">
+              <span className="menu-icone" aria-hidden>🔗</span>Controle Cirúrgico ↗
+            </a>
+          )}
           <button className="menu-item menu-sair" onClick={() => supabase.auth.signOut()}>
             <span className="menu-icone" aria-hidden>↩</span>Sair
           </button>

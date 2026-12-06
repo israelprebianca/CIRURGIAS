@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
 import { useApp, valorSugerido } from '../app-context'
-import type { Atendimento, Categoria, Paciente, TipoAtendimento } from '../types'
+import type { Atendimento, Categoria, Paciente, Plano, TipoAtendimento } from '../types'
 import { Badge, Campo, Carregando, Modal, Vazio, confirmar, lerValor, useToast, valorTexto } from '../components/ui'
 import { PacienteBusca } from '../components/PacienteBusca'
-import { brl, CATEGORIAS, dataBR, erroMsg, FORMAS, hoje, inicioMes } from '../util'
+import { brl, CATEGORIAS, CATEGORIAS_PROC, dataBR, erroMsg, FORMAS, hoje, inicioMes } from '../util'
 
 interface Linha { procedimento_id: string; valor: string }
 
@@ -27,7 +27,10 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
   const [profId, setProfId] = useState<string>(() =>
     editar?.profissional_id || (soProprio ? uid : localStorage.getItem(ULTIMO_PROF) || ''))
   // "particular" | "cortesia" | id do convênio
-  const [pagador, setPagador] = useState<string>(editar ? (editar.tipo === 'convenio' ? editar.convenio_id! : editar.tipo) : 'particular')
+  const [pagador, setPagador] = useState<string>(editar
+    ? (editar.tipo === 'convenio' ? editar.convenio_id! : editar.tipo === 'plano' && editar.plano_id ? 'plano:' + editar.plano_id : editar.tipo)
+    : 'particular')
+  const [planos, setPlanos] = useState<Plano[]>([])
   const [linhas, setLinhas] = useState<Linha[]>(editar
     ? [{ procedimento_id: editar.procedimento_id || '', valor: valorTexto(editar.valor) }]
     : [])
@@ -48,33 +51,48 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
     if (!profId && profissionais.length === 1) setProfId(profissionais[0].id)
   }, [profId, profissionais])
 
-  const tipo: TipoAtendimento = pagador === 'particular' || pagador === 'cortesia' ? pagador : 'convenio'
+  // planos ativos do paciente
+  useEffect(() => {
+    if (!paciente) { setPlanos([]); return }
+    supabase.from('planos_resumo').select('*').eq('paciente_id', paciente.id).eq('status', 'ativo').order('data_fim')
+      .then(({ data }) => setPlanos((data as Plano[]) || []))
+  }, [paciente])
+
+  const tipoDe = (pg: string): TipoAtendimento =>
+    pg === 'particular' || pg === 'cortesia' ? pg : pg.startsWith('plano:') ? 'plano' : 'convenio'
+  const tipo = tipoDe(pagador)
   const convenioId = tipo === 'convenio' ? pagador : null
+  const planoId = tipo === 'plano' ? pagador.slice(6) : null
   const procsAtivos = cad.procedimentos.filter(p => p.ativo)
   const rapidos = procsAtivos.filter(p => p.botao_rapido)
   const total = linhas.reduce((s, l) => s + (lerValor(l.valor) || 0), 0)
 
   function mudarPagador(novo: string) {
     setPagador(novo)
-    const t = novo === 'particular' || novo === 'cortesia' ? novo : 'convenio'
+    const t = tipoDe(novo)
     setLinhas(ls => ls.map(l => {
-      const v = valorSugerido(cad, l.procedimento_id, t, t === 'convenio' ? novo : null)
+      const v = t === 'plano' ? 0 : valorSugerido(cad, l.procedimento_id, t, t === 'convenio' ? novo : null)
       return { ...l, valor: v != null ? valorTexto(v) : '' }
     }))
     if (t === 'convenio') setForma('convenio')
     else if (t === 'cortesia') setForma('cortesia')
-    else if (forma === 'convenio' || forma === 'cortesia') setForma('pix')
+    else if (t === 'plano') {
+      setForma('plano')
+      const pl = planos.find(x => x.id === novo.slice(6))
+      if (pl && !soProprio) setProfId(pl.profissional_id)
+    }
+    else if (['convenio', 'cortesia', 'plano'].includes(forma)) setForma('pix')
   }
 
   function alternarProc(id: string) {
     if (editar) {
-      const v = valorSugerido(cad, id, tipo, convenioId)
+      const v = tipo === 'plano' ? 0 : valorSugerido(cad, id, tipo, convenioId)
       setLinhas([{ procedimento_id: id, valor: v != null ? valorTexto(v) : '' }])
       return
     }
     setLinhas(ls => {
       if (ls.some(l => l.procedimento_id === id)) return ls.filter(l => l.procedimento_id !== id)
-      const v = valorSugerido(cad, id, tipo, convenioId)
+      const v = tipo === 'plano' ? 0 : valorSugerido(cad, id, tipo, convenioId)
       return [...ls, { procedimento_id: id, valor: v != null ? valorTexto(v) : '' }]
     })
   }
@@ -84,10 +102,14 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
     if (!profId) { toast('Selecione o profissional', 'erro'); return }
     if (!linhas.length) { toast('Selecione pelo menos um procedimento', 'erro'); return }
     for (const l of linhas) {
-      if (lerValor(l.valor) == null && tipo !== 'cortesia') {
+      if (lerValor(l.valor) == null && tipo !== 'cortesia' && tipo !== 'plano') {
         const nome = cad.procedimentos.find(p => p.id === l.procedimento_id)?.nome
         toast(`Informe o valor de "${nome}"`, 'erro'); return
       }
+    }
+    if (tipo === 'plano') {
+      const pl = planos.find(x => x.id === planoId)
+      if (pl && pl.restantes === 0 && !window.confirm('Este plano não tem mais consultas disponíveis. Lançar mesmo assim?')) return
     }
     setSalvando(true)
     const registros = linhas.map(l => {
@@ -95,7 +117,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
       return {
         data, paciente_id: paciente.id, profissional_id: profId, procedimento_id: p.id, descricao: p.nome,
         categoria: p.categoria as Categoria, tipo, convenio_id: convenioId,
-        valor: tipo === 'cortesia' ? 0 : lerValor(l.valor) || 0,
+        valor: tipo === 'cortesia' ? 0 : lerValor(l.valor) || 0, plano_id: planoId,
         forma_pagamento: forma, parcelas: forma === 'credito' ? parcelas : 1, observacoes: obs.trim() || null,
       }
     })
@@ -144,7 +166,13 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
               <button type="button" key={c.id} className={`chip ${pagador === c.id ? 'chip-on' : ''}`} onClick={() => mudarPagador(c.id)}>{c.nome}</button>
             ))}
             <button type="button" className={`chip ${pagador === 'cortesia' ? 'chip-on' : ''}`} onClick={() => mudarPagador('cortesia')}>Cortesia</button>
+            {planos.map(pl => (
+              <button type="button" key={pl.id} className={`chip chip-plano ${pagador === 'plano:' + pl.id ? 'chip-on' : ''}`} onClick={() => mudarPagador('plano:' + pl.id)}>
+                📋 {pl.nome}<span className="chip-sub"> · {pl.restantes} de {pl.qtd_consultas} restantes</span>
+              </button>
+            ))}
           </div>
+          {planos.length > 0 && tipo !== 'plano' && <p className="mudo pequeno" style={{ marginTop: 6 }}>Este paciente tem plano de acompanhamento ativo. Se a consulta é do plano, escolha o plano acima.</p>}
         </section>
 
         <section>
@@ -156,7 +184,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
             ))}
             <select className="chip-select" value="" onChange={e => e.target.value && alternarProc(e.target.value)}>
               <option value="">+ Outro procedimento…</option>
-              {(Object.keys(CATEGORIAS) as Categoria[]).map(cat => {
+              {CATEGORIAS_PROC.map(cat => {
                 const lista = procsAtivos.filter(p => p.categoria === cat && !p.botao_rapido)
                 return lista.length ? (
                   <optgroup key={cat} label={CATEGORIAS[cat]}>
@@ -175,7 +203,7 @@ export function NovoAtendimento({ onClose, onSalvo, editar }: {
                     <span>{p?.nome}{p && p.nome !== CATEGORIAS[p.categoria] && <span className="mudo"> · {CATEGORIAS[p.categoria]}</span>}</span>
                     <div className="valor-input">
                       <span>R$</span>
-                      <input inputMode="decimal" value={l.valor} placeholder="0,00" disabled={tipo === 'cortesia'}
+                      <input inputMode="decimal" value={l.valor} placeholder="0,00" disabled={tipo === 'cortesia' || tipo === 'plano'}
                         onChange={e => setLinhas(ls => ls.map((x, j) => j === i ? { ...x, valor: e.target.value } : x))} />
                     </div>
                     {!editar && <button type="button" className="btn-icone" aria-label="Remover" onClick={() => alternarProc(l.procedimento_id)}>✕</button>}
@@ -234,7 +262,7 @@ export function Atendimentos() {
       .order('data', { ascending: false }).order('created_at', { ascending: false })
     if (!secretaria) q = q.gte('data', de).lte('data', ate)
     if (prof) q = q.eq('profissional_id', prof)
-    if (tipo === 'particular' || tipo === 'cortesia') q = q.eq('tipo', tipo)
+    if (tipo === 'particular' || tipo === 'cortesia' || tipo === 'plano') q = q.eq('tipo', tipo)
     else if (tipo) q = q.eq('convenio_id', tipo)
     const { data, error } = await q.limit(2000)
     if (error) toast(erroMsg(error), 'erro')
@@ -246,7 +274,8 @@ export function Atendimentos() {
   const conv = useMemo(() => new Map(cad.convenios.map(c => [c.id, c.nome])), [cad.convenios])
   const total = (lista || []).reduce((s, a) => s + Number(a.valor), 0)
   const repasse = (lista || []).reduce((s, a) => s + Number(a.valor) * Number(a.repasse_percentual || 0) / 100, 0)
-  const podeEditar = (a: Atendimento) => veFinanceiro || (a.criado_por === uid && a.data === hoje())
+  const podeEditar = (a: Atendimento) => a.categoria !== 'plano' && (veFinanceiro || (a.criado_por === uid && a.data === hoje()))
+  const podeExcluir = (a: Atendimento) => veFinanceiro || (a.criado_por === uid && a.data === hoje())
 
   async function excluir(a: Atendimento) {
     if (!confirmar(`Excluir o lançamento de ${a.pacientes?.nome || 'paciente'} (${a.descricao})?`)) return
@@ -283,6 +312,7 @@ export function Atendimentos() {
               <option value="particular">Particular</option>
               {cad.convenios.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
               <option value="cortesia">Cortesia</option>
+              <option value="plano">Consulta de plano</option>
             </select>
           </Campo>
         </div>
@@ -316,15 +346,14 @@ export function Atendimentos() {
                     <td>{a.descricao}{a.descricao !== CATEGORIAS[a.categoria] && <div className="mudo pequeno">{CATEGORIAS[a.categoria]}</div>}</td>
                     <td>{nomeUsuario(a.profissional_id)}</td>
                     <td>{a.tipo === 'convenio' ? <Badge tom="info">{conv.get(a.convenio_id!) || 'Convênio'}</Badge>
-                      : a.tipo === 'cortesia' ? <Badge>Cortesia</Badge> : <Badge tom="ok">Particular</Badge>}</td>
+                      : a.tipo === 'cortesia' ? <Badge>Cortesia</Badge> : a.tipo === 'plano' ? <Badge tom="info">Plano</Badge>
+                      : a.categoria === 'plano' ? <Badge tom="ok">Venda de plano</Badge> : <Badge tom="ok">Particular</Badge>}</td>
                     <td className="num">{brl(Number(a.valor))}</td>
                     <td>{a.forma_pagamento ? FORMAS[a.forma_pagamento] : '—'}{a.parcelas > 1 && ` ${a.parcelas}x`}</td>
                     {veFinanceiro && <td className="mudo">{nomeUsuario(a.criado_por)}</td>}
                     <td className="acoes">
-                      {podeEditar(a) && <>
-                        <button className="btn-icone" aria-label="Editar" onClick={() => setEditar(a)}>✏️</button>
-                        <button className="btn-icone" aria-label="Excluir" onClick={() => excluir(a)}>🗑</button>
-                      </>}
+                      {podeEditar(a) && <button className="btn-icone" aria-label="Editar" onClick={() => setEditar(a)}>✏️</button>}
+                      {podeExcluir(a) && <button className="btn-icone" aria-label="Excluir" onClick={() => excluir(a)}>🗑</button>}
                     </td>
                   </tr>
                 ))}

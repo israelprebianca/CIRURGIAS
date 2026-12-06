@@ -55,7 +55,10 @@ export const CATEGORIAS: Record<Categoria, string> = {
   regenerativa: 'Medicina regenerativa',
   exame: 'Exame (ultrassom)',
   outro: 'Outros',
+  plano: 'Plano de acompanhamento',
 }
+/** Categorias que podem ser usadas no cadastro de procedimentos */
+export const CATEGORIAS_PROC = (Object.keys(CATEGORIAS) as Categoria[]).filter(c => c !== 'plano')
 
 export const PAPEIS: Record<Papel, string> = {
   gestor: 'Gestor',
@@ -73,6 +76,7 @@ export const FORMAS: Record<string, string> = {
   transferencia: 'Transferência',
   convenio: 'Convênio (faturar)',
   cortesia: 'Cortesia',
+  plano: 'Incluso no plano',
 }
 
 export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -99,3 +103,10 @@ export function fmtTel(t: string | null | undefined) {
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
   return t || ''
 }
+
+export const STATUS_PENDENCIA = {
+  aberta: 'Pendente',
+  em_resolucao: 'Em resolução',
+  resolvida: 'Resolvido',
+  cancelada: 'Cancelada',
+} as const

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useApp } from '../app-context'
-import type { Papel, ProcCirurgico, Profile } from '../types'
+import type { Papel, PlanoModelo, ProcCirurgico, Profile } from '../types'
 import { ListaEditavel, type Coluna } from '../components/ListaEditavel'
 import { Badge, Campo, lerValor, useToast, valorTexto } from '../components/ui'
-import { CATEGORIAS, dataHoraBR, erroMsg, norm, PAPEIS } from '../util'
+import { CATEGORIAS, CATEGORIAS_PROC, dataHoraBR, erroMsg, norm, PAPEIS } from '../util'
 
 const ABAS = [
   ['clinica', 'Clínica e repasse'], ['usuarios', 'Usuários'], ['procedimentos', 'Procedimentos e exames'],
-  ['precos', 'Valores por convênio'], ['convenios', 'Convênios'], ['origens', 'Origens de pacientes'],
+  ['precos', 'Valores por convênio'], ['planos', 'Planos padrão'], ['convenios', 'Convênios'], ['origens', 'Origens de pacientes'],
   ['pendencias', 'Tipos de pendência'], ['despesas', 'Categorias de despesa'], ['hospitais', 'Hospitais'],
   ['cirurgicos', 'Procedimentos cirúrgicos'], ['auditoria', 'Histórico de alterações'],
 ] as const
@@ -18,13 +18,13 @@ function AbaClinica() {
   const { cad, recarregarCadastros } = useApp()
   const toast = useToast()
   const c = cad.config
-  const [f, setF] = useState({ nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
+  const [f, setF] = useState({ link: c?.link_controle_cirurgico || '', nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
   async function salvar() {
     const rep = Number(f.repasse)
     if (!(rep >= 0 && rep <= 100)) { toast('Repasse deve ser entre 0 e 100%', 'erro'); return }
     const { error } = await supabase.from('config').update({
       nome_clinica: f.nome_clinica.trim(), repasse_medico_padrao: rep, nf_alerta_dias: Number(f.nf) || 3,
-      pendencia_prazo_dias: Number(f.pend) || 2, atualizado_em: new Date().toISOString(),
+      pendencia_prazo_dias: Number(f.pend) || 2, link_controle_cirurgico: f.link.trim() || null, atualizado_em: new Date().toISOString(),
     }).eq('id', 1)
     if (error) { toast(erroMsg(error), 'erro'); return }
     toast('Configurações salvas'); recarregarCadastros()
@@ -39,6 +39,9 @@ function AbaClinica() {
         </Campo>
         <Campo rotulo="Alertar nota fiscal parada após (dias)"><input type="number" min={1} value={f.nf} onChange={e => setF({ ...f, nf: e.target.value })} /></Campo>
         <Campo rotulo="Prazo padrão das pendências (dias)"><input type="number" min={0} value={f.pend} onChange={e => setF({ ...f, pend: e.target.value })} /></Campo>
+        <Campo rotulo="Endereço do Controle Cirúrgico (opcional)" dica="Seu aplicativo de cirurgias continua separado e sem alterações. Com o endereço aqui, aparece um atalho no menu do gestor." largo>
+          <input type="url" placeholder="https://…" value={f.link} onChange={e => setF({ ...f, link: e.target.value })} />
+        </Campo>
       </div>
       <p className="mudo pequeno">O percentual é gravado em cada atendimento no momento do lançamento. Mudar aqui vale para os próximos lançamentos.</p>
       <button className="btn" onClick={salvar}>Salvar</button>
@@ -190,6 +193,29 @@ function AbaAuditoria() {
   )
 }
 
+function AbaPlanos() {
+  const [lista, setLista] = useState<PlanoModelo[]>([])
+  const carregar = useCallback(async () => {
+    const { data } = await supabase.from('planos_modelo').select('*').order('ordem').order('nome')
+    setLista((data as PlanoModelo[]) || [])
+  }, [])
+  useEffect(() => { carregar() }, [carregar])
+  return (
+    <>
+      <p className="mudo">Modelos que a secretária escolhe na hora de vender: o sistema preenche nome, consultas, data de fim (pela duração) e valor. Tudo pode ser ajustado na venda.</p>
+      <ListaEditavel tabela="planos_modelo" linhas={lista as never} onMudou={carregar} colunas={[
+        { campo: 'nome', rotulo: 'Nome do plano', obrigatorio: true },
+        { campo: 'descricao', rotulo: 'O que inclui' },
+        { campo: 'qtd_consultas', rotulo: 'Consultas', tipo: 'numero', largura: 100, obrigatorio: true },
+        { campo: 'duracao_dias', rotulo: 'Duração (dias)', tipo: 'numero', largura: 120, obrigatorio: true },
+        { campo: 'valor', rotulo: 'Valor (R$)', tipo: 'dinheiro', largura: 120 },
+        { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 80, padrao: 0 },
+        { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },
+      ]} />
+    </>
+  )
+}
+
 export function Configuracoes() {
   const { cad, recarregarCadastros } = useApp()
   const [aba, setAba] = useState<Aba>('clinica')
@@ -213,7 +239,7 @@ export function Configuracoes() {
           <p className="mudo">Procedimentos e exames do consultório. Marque <b>Botão rápido</b> nos mais usados: eles aparecem como botões na tela de lançamento.</p>
           <ListaEditavel tabela="procedimentos" linhas={cad.procedimentos as never} onMudou={recarregarCadastros} colunas={[
             { campo: 'nome', rotulo: 'Nome', obrigatorio: true },
-            { campo: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: Object.entries(CATEGORIAS), obrigatorio: true, largura: 190 },
+            { campo: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: CATEGORIAS_PROC.map(c => [c, CATEGORIAS[c]]), obrigatorio: true, largura: 190 },
             { campo: 'codigo_tuss', rotulo: 'Código TUSS', largura: 120 },
             { campo: 'valor_particular', rotulo: 'Valor particular (R$)', tipo: 'dinheiro', largura: 140 },
             { campo: 'botao_rapido', rotulo: 'Botão rápido', tipo: 'bool' },
@@ -223,6 +249,7 @@ export function Configuracoes() {
         </>
       )}
       {aba === 'precos' && <AbaPrecos />}
+      {aba === 'planos' && <AbaPlanos />}
       {aba === 'convenios' && <ListaEditavel tabela="convenios" linhas={cad.convenios as never} onMudou={recarregarCadastros} colunas={[
         { campo: 'nome', rotulo: 'Nome', obrigatorio: true }, { campo: 'prazo_pagamento_dias', rotulo: 'Prazo de pagamento (dias)', tipo: 'numero', largura: 190 },
         { campo: 'ordem', rotulo: 'Ordem', tipo: 'numero', largura: 90, padrao: 0 }, { campo: 'ativo', rotulo: 'Ativo', tipo: 'bool' },

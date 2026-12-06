@@ -290,3 +290,19 @@ textarea { resize: vertical; }
   .kanban { grid-auto-columns: 82vw; }
   h1 { font-size: 20px; }
 }
+
+/* Status das pendências (Pendente / Em resolução / Resolvido) */
+.segmentado { display: flex; border: 1px solid var(--border2); border-radius: var(--rs); overflow: hidden; margin-top: 4px; }
+.seg { flex: 1; padding: 7px 6px; border: none; border-right: 1px solid var(--border2); background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 550; color: var(--text2); min-height: 36px; }
+.seg:last-child { border-right: none; }
+.seg:hover:not(:disabled) { background: var(--surface2); }
+.seg-aberta.seg-on { background: var(--warn-bg); color: var(--warn); }
+.seg-em_resolucao.seg-on { background: var(--accent-bg); color: var(--accent-text); }
+.seg-resolvida.seg-on { background: var(--ok-bg); color: var(--ok); }
+.chip-sub { font-weight: 400; opacity: .75; }
+.chip-plano { border-style: dashed; }
+/* Progresso do plano */
+.progresso { display: flex; flex-direction: column; gap: 4px; }
+.progresso-trilho { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.progresso-barra { height: 100%; background: var(--serie); border-radius: 4px; }
+.painel h2 .kanban-num { margin-left: 6px; font-weight: 600; }
