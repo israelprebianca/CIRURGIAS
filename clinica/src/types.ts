@@ -24,6 +24,10 @@ export interface Config {
   rastreio_proc_dias: number
   rastreio_incluir_convenio: boolean
   rastreio_reaparece_dias: number
+  link_avaliacao_google: string | null
+  nps_dias: number
+  lead_dias: number
+  orcamento_dias: number
 }
 
 export interface Convenio { id: string; nome: string; prazo_pagamento_dias: number | null; ativo: boolean; ordem: number }
@@ -56,6 +60,8 @@ export interface Paciente {
   origem_id: string | null
   indicado_por: string | null
   campanha?: string | null
+  data_nascimento?: string | null
+  aniversario_msg_ano?: number | null
   interesse?: string | null
   situacao_lead?: SituacaoLead
   created_at: string
@@ -271,7 +277,7 @@ export interface Plano {
 
 export interface PlanoUso { id: string; plano_id: string; data: string; atendimento_id: string | null; observacao: string | null; registrado_por: string; created_at: string }
 
-export type MotivoRastreio = 'sem_retorno' | 'pos_procedimento' | 'plano_encerrado'
+export type MotivoRastreio = 'sem_retorno' | 'pos_procedimento' | 'plano_encerrado' | 'lead_sem_agendamento'
 export type ResultadoContato = 'agendou' | 'sem_resposta' | 'retornar_depois' | 'nao_quer' | 'numero_errado' | 'outro'
 
 export interface RastreioItem {
@@ -292,6 +298,9 @@ export interface RastreioItem {
   ultimo_contato_resultado: ResultadoContato | null
   ultimo_contato_obs: string | null
   tentativas: number
+  cadastrado_em: string | null
+  origem: string | null
+  interesse: string | null
 }
 
 export interface ContatoRastreio {
@@ -304,4 +313,37 @@ export interface ContatoRastreio {
   observacao: string | null
   usuario_id: string
   created_at: string
+}
+
+export interface Orcamento {
+  id: string
+  paciente_id: string
+  profissional_id: string | null
+  descricao: string
+  valor: number | null
+  data: string
+  status: 'aberto' | 'fechado' | 'perdido'
+  motivo_perda: string | null
+  proximo_contato: string | null
+  ultimo_contato_em: string | null
+  contatos: number
+  observacoes: string | null
+  fechado_em: string | null
+  criado_por: string | null
+  created_at: string
+  pacientes?: { nome: string; telefone: string | null } | null
+}
+
+export interface Pesquisa {
+  id: string
+  paciente_id: string
+  atendimento_id: string | null
+  profissional_id: string | null
+  enviada_em: string
+  nota: number | null
+  comentario: string | null
+  respondida_em: string | null
+  pediu_avaliacao: boolean
+  usuario_id: string | null
+  pacientes?: { nome: string; telefone: string | null } | null
 }

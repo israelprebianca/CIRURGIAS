@@ -309,3 +309,12 @@ textarea { resize: vertical; }
 .progresso-trilho { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
 .progresso-barra { height: 100%; background: var(--serie); border-radius: 4px; }
 .painel h2 .kanban-num { margin-left: 6px; font-weight: 600; }
+
+/* ---------- Relacionamento ---------- */
+.linha-acao { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip-nota { min-width: 42px; justify-content: center; font-weight: 600; }
+.chip-nota.nota-detrator:not(.chip-on) { border-color: #f2b8b5; }
+.chip-nota.nota-neutro:not(.chip-on) { border-color: #f0d79a; }
+.chip-nota.nota-promotor:not(.chip-on) { border-color: #a8dcc0; }
+.pre-simples { white-space: pre-wrap; font-family: inherit; font-size: 13px; background: var(--surface2); padding: 10px; border-radius: 8px; margin: 0; }
+.input-peq { min-height: 32px; padding: 4px 8px; max-width: 170px; }

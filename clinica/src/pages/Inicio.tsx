@@ -7,6 +7,7 @@ import type { Atendimento, Cirurgia, NotaFiscal, Paciente, Pendencia, Plano } fr
 import { NovoAtendimento } from './Atendimentos'
 import { MinhasPendencias, NovaPendencia } from './Pendencias'
 import { alertasPlano } from './Planos'
+import { contarRelacionamento } from './Relacionamento'
 import { FormNF, ETAPAS_NF } from './NotasFiscais'
 import { alertasCirurgia, ETAPAS } from './Cirurgias'
 import { Campo, Carregando } from '../components/ui'
@@ -41,7 +42,14 @@ function useAcoes() {
     ])
     const qtdRastreio = ((rastreio.data as unknown[]) || []).length
     if (qtdRastreio > 0) {
-      lista.push({ chave: 'rastreio', tom: 'info', texto: `${qtdRastreio} paciente(s) para contatar no rastreio de retorno`, detalhe: 'particulares sem retorno, pós-procedimento e planos encerrados', link: '/rastreio' })
+      lista.push({ chave: 'rastreio', tom: 'info', texto: `${qtdRastreio} paciente(s) para contatar no rastreio de retorno`, detalhe: 'sem retorno, pós-procedimento, planos encerrados e contatos que não agendaram', link: '/rastreio' })
+    }
+    if (eh('gestor', 'secretaria')) {
+      const c = await contarRelacionamento(cad.config?.orcamento_dias ?? 3)
+      if (c.orcamentos) lista.push({ chave: 'orc', tom: 'aviso', texto: `${c.orcamentos} orçamento(s) em aberto para cobrar`, detalhe: 'procedimentos indicados que o paciente ainda não fechou', link: '/rastreio?aba=orcamentos' })
+      if (c.aniversarios) lista.push({ chave: 'aniv', tom: 'info', texto: `🎂 ${c.aniversarios} aniversariante(s) para dar parabéns`, link: '/rastreio?aba=aniversarios' })
+      if (c.nps) lista.push({ chave: 'nps', tom: 'info', texto: `${c.nps} pesquisa(s) de satisfação para enviar`, link: '/rastreio?aba=nps' })
+      if (c.indicacoes) lista.push({ chave: 'ind', tom: 'ok', texto: `${c.indicacoes} indicação(ões) para agradecer`, link: '/rastreio?aba=indicacoes' })
     }
     for (const p of (resolv.data as Pendencia[]) || []) {
       if (p.criado_por === uid || eh('secretaria')) {

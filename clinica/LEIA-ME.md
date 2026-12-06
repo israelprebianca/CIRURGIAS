@@ -13,7 +13,7 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 | **Planos de acompanhamento** e pacotes de procedimento (ex.: PRP — 3 sessões): venda, início e fim, consultas incluídas, consultas usadas, planos padrão e alerta de renovação | Gestor, financeiro, secretária (médico vê os seus) |
 | **Leads e marketing**: a secretária cadastra cada contato com o canal (Instagram, Google, Site, Facebook, indicação, rádio…), campanha e interesse; funil contato → agendou → compareceu por canal; planilhas para a agência **sem nome nem telefone** | Gestor, financeiro, secretária (faturamento por canal só gestor/financeiro) |
 | **Exportar planilha** (.csv, abre no Excel/Google Planilhas) em atendimentos, pendências, planos, rastreio, notas fiscais, cirurgias, despesas, conferência de caixa e repasse por profissional | Cada um exporta só o que já pode ver |
-| **Rastreio de pacientes**: particulares sem retorno há 45+ dias, reavaliação pós-procedimento e planos encerrados, com mensagem pronta no WhatsApp e registro de contato | Gestor, financeiro, secretária (médico vê os seus) |
+| **Rastreio e relacionamento**: retorno (sem retorno 45+ dias, pós-procedimento, plano encerrado, contato que não agendou), orçamentos em aberto, pesquisa de satisfação (NPS) com pedido de avaliação no Google, aniversariantes e agradecimento de indicações | Gestor, financeiro, secretária (médico vê os seus) |
 | **Notas fiscais** em quadro: solicitada pelo paciente → solicitada à contabilidade → recebida → enviada | Gestor, financeiro, secretária |
 | **Cirurgias**: indicação → autorização do convênio → a agendar (com datas de preferência do paciente) → agendada → realizada | Gestor, secretária, médicos |
 | **Mensagens de WhatsApp** para quebrar objeções, incluindo "Quem é o Dr. Israel". Gestor e secretária editam os modelos | Todos |
@@ -40,8 +40,9 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 4. Nova query → cole `supabase/03_planos_e_pendencias.sql` → **Run**.
 5. Nova query → cole `supabase/04_rastreio.sql` → **Run**.
 6. Nova query → cole `supabase/05_marketing_e_mensagens.sql` → **Run**.
+7. Nova query → cole `supabase/06_relacionamento.sql` → **Run**.
 
-> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03`, o `04` e o `05` em seguida.
+> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03`, `04`, `05` e `06` em seguida.
 5. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
 6. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
 
@@ -127,3 +128,12 @@ clinica/
 - **Situação**: Novo contato → Agendou → Compareceu (automático quando um atendimento é lançado) ou Não fechou.
 - **Para a agência**: "Resumo por canal", "Por mês e canal" e "Leads (sem nomes)" saem **sem nome e telefone** dos pacientes. O gestor pode marcar "Incluir faturamento na exportação" para a agência ver o retorno por canal.
 - Os canais ficam em Configurações → Origens (dá para criar novos, como "TikTok" ou "Outdoor").
+
+### Relacionamento (menu Rastreio, abas)
+- **Retorno**: além das regras acima, entra quem fez contato (lead) e não agendou em 2 dias.
+- **Orçamentos**: registre o procedimento indicado e o valor. Depois de 3 dias, o orçamento aparece para cobrança. Resultados possíveis: fechou, vai pensar (com data para falar de novo), sem resposta (volta em 3 dias) ou não vai fazer (com o motivo: preço, medo, convênio…). Os KPIs mostram a taxa de fechamento e por que os pacientes não fecham.
+- **Satisfação (NPS)**: 2 dias após o atendimento, o paciente aparece para receber a pergunta "de 0 a 10, quanto recomendaria a clínica?". Quando ele responder, registre a nota. Nota 9–10: botão para pedir avaliação no Google (cadastre o link em Configurações). Nota até 6: o gestor recebe um aviso.
+- **Aniversários**: lista do dia e da semana com botão de parabéns. A data de nascimento é preenchida no cadastro do paciente (atendimento ou lead).
+- **Indicações**: paciente indicado que já consultou → agradecer quem indicou. Se quem indicou é paciente cadastrado com o mesmo nome, o WhatsApp já aparece.
+- Todos os textos estão no menu Mensagens (categorias Rastreio e Relacionamento) e podem ser editados.
+- Prazos e link do Google: Configurações → Clínica e repasse.

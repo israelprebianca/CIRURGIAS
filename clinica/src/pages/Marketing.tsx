@@ -18,7 +18,7 @@ function NovoLead({ campanhas, onClose, onSalvo }: { campanhas: string[]; onClos
   const { cad } = useApp()
   const toast = useToast()
   const origens = cad.origens.filter(o => o.ativo)
-  const [f, setF] = useState({ nome: '', telefone: '', origem_id: '', indicado_por: '', campanha: '', interesse: '', situacao_lead: 'novo' as SituacaoLead })
+  const [f, setF] = useState({ nome: '', telefone: '', nascimento: '', origem_id: '', indicado_por: '', campanha: '', interesse: '', situacao_lead: 'novo' as SituacaoLead })
   const [salvando, setSalvando] = useState(false)
   const origem = origens.find(o => o.id === f.origem_id)
 
@@ -32,7 +32,7 @@ function NovoLead({ campanhas, onClose, onSalvo }: { campanhas: string[]; onClos
     }
     setSalvando(true)
     const { error } = await supabase.from('pacientes').insert({
-      nome: f.nome.trim(), telefone: tel || null, origem_id: f.origem_id,
+      nome: f.nome.trim(), telefone: tel || null, origem_id: f.origem_id, data_nascimento: f.nascimento || null,
       indicado_por: origem?.pede_quem ? f.indicado_por.trim() || null : null,
       campanha: f.campanha.trim() || null, interesse: f.interesse.trim() || null, situacao_lead: f.situacao_lead,
     })
@@ -60,6 +60,7 @@ function NovoLead({ campanhas, onClose, onSalvo }: { campanhas: string[]; onClos
           <input list="campanhas" value={f.campanha} onChange={e => setF({ ...f, campanha: e.target.value })} />
           <datalist id="campanhas">{campanhas.map(c => <option key={c} value={c} />)}</datalist>
         </Campo>
+        <Campo rotulo="Data de nascimento" dica="Opcional, para a mensagem de aniversário"><input type="date" value={f.nascimento} onChange={e => setF({ ...f, nascimento: e.target.value })} /></Campo>
         <Campo rotulo="O que procura?" dica="Ex.: dor lombar, PRP joelho, infiltração">
           <input value={f.interesse} onChange={e => setF({ ...f, interesse: e.target.value })} />
         </Campo>

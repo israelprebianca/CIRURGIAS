@@ -5,12 +5,15 @@ import { useApp } from '../app-context'
 import type { ContatoRastreio, Mensagem, MotivoRastreio, RastreioItem, ResultadoContato } from '../types'
 import { Badge, Campo, Carregando, Modal, Vazio, useToast } from '../components/ui'
 import { Kpi } from '../components/Graficos'
+import { useSearchParams } from 'react-router-dom'
+import { AbaAniversarios, AbaIndicacoes, AbaNps, AbaOrcamentos, contarRelacionamento } from './Relacionamento'
 import { addDias, CATEGORIAS, dataBR, dataHoraBR, erroMsg, fmtTel, hoje, linkWhatsApp, norm, pct } from '../util'
 
 export const MOTIVOS: Record<MotivoRastreio, { rotulo: string; tom: 'aviso' | 'info' | 'erro'; msg: string }> = {
   sem_retorno: { rotulo: 'Sem retorno', tom: 'aviso', msg: 'Rastreio: sem retorno' },
   pos_procedimento: { rotulo: 'Pós-procedimento', tom: 'info', msg: 'Rastreio: pós-procedimento' },
   plano_encerrado: { rotulo: 'Plano encerrado', tom: 'erro', msg: 'Rastreio: plano encerrado' },
+  lead_sem_agendamento: { rotulo: 'Contato sem agendar', tom: 'info', msg: 'Rastreio: lead sem agendamento' },
 }
 
 export const RESULTADOS: Record<ResultadoContato, string> = {
@@ -25,6 +28,7 @@ export const RESULTADOS: Record<ResultadoContato, string> = {
 const TEXTO_PADRAO: Record<MotivoRastreio, string> = {
   sem_retorno: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. O Dr. Israel pediu para saber como você está desde a sua última consulta. Posso verificar um horário de reavaliação para você?',
   pos_procedimento: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Já faz algumas semanas do seu procedimento: como está a dor? Posso agendar sua reavaliação com o Dr. Israel?',
+  lead_sem_agendamento: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Você entrou em contato com a gente há alguns dias. Se ainda estiver com dor, posso ver um horário com o Dr. Israel para você?',
   plano_encerrado: 'Olá, {paciente}! Aqui é da Clínica da Dor Medianeira. Seu plano de acompanhamento terminou. Quer que eu te passe as opções para renovar e já reserve seu próximo horário?',
 }
 
@@ -60,7 +64,9 @@ function RegistrarContato({ item, canalInicial, onClose, onSalvo }: {
       rodape={<button className="btn" disabled={salvando} onClick={salvar}>Registrar contato</button>}>
       <div className="detalhes">
         <div><span className="mudo">Telefone</span> {fmtTel(item.telefone) || '—'}</div>
-        <div><span className="mudo">Última consulta</span> {dataBR(item.ultima_data)}{item.dias != null && ` (há ${item.dias} dias)`}</div>
+        {item.ultima_data
+          ? <div><span className="mudo">Última consulta</span> {dataBR(item.ultima_data)}{item.dias != null && ` (há ${item.dias} dias)`}</div>
+          : <div><span className="mudo">Primeiro contato</span> {dataBR(item.cadastrado_em)}{item.origem && ` via ${item.origem}`}</div>}
         <div><span className="mudo">Motivo</span> <Badge tom={MOTIVOS[item.motivo].tom}>{MOTIVOS[item.motivo].rotulo}</Badge></div>
         {item.ultimo_procedimento && <div><span className="mudo">Último atendimento</span> {item.ultimo_procedimento}</div>}
       </div>
@@ -105,7 +111,7 @@ function RegistrarContato({ item, canalInicial, onClose, onSalvo }: {
 
 type Faixa = '' | 'ate90' | '90a180' | 'mais180'
 
-export function Rastreio() {
+function AbaRetorno() {
   const { cad, nomeUsuario, profissionais, eh } = useApp()
   const toast = useToast()
   const [lista, setLista] = useState<RastreioItem[] | null>(null)
@@ -159,10 +165,7 @@ export function Rastreio() {
   return (
     <div>
       <div className="pagina-cab">
-        <div>
-          <h1>Rastreio de pacientes</h1>
-          <p className="mudo">Particulares sem retorno há {cad.config?.rastreio_dias ?? 45}+ dias, pós-procedimento há {cad.config?.rastreio_proc_dias ?? 30}+ dias e planos encerrados.</p>
-        </div>
+        <p className="mudo" style={{ margin: 0 }}>Particulares sem retorno há {cad.config?.rastreio_dias ?? 45}+ dias, pós-procedimento há {cad.config?.rastreio_proc_dias ?? 30}+ dias, planos encerrados e contatos que ainda não agendaram.</p>
         <div className="linha-botoes">
           <input className="busca-curta" placeholder="Buscar paciente…" value={busca} onChange={e => setBusca(e.target.value)} />
           <BotaoExportar nome="rastreio" linhas={filtrada} colunas={[
@@ -209,8 +212,9 @@ export function Rastreio() {
               {filtrada.map(i => (
                 <tr key={i.paciente_id}>
                   <td><b>{i.nome}</b><div className="mudo pequeno">{fmtTel(i.telefone) || 'sem telefone'}</div></td>
-                  <td>{i.ultima_data ? <>{dataBR(i.ultima_data)}<div className="mudo pequeno">há {i.dias} dias</div></> : '—'}</td>
-                  <td>{i.ultimo_procedimento || (i.ultima_categoria ? CATEGORIAS[i.ultima_categoria] : '—')}
+                  <td>{i.ultima_data ? <>{dataBR(i.ultima_data)}<div className="mudo pequeno">há {i.dias} dias</div></>
+                    : i.motivo === 'lead_sem_agendamento' ? <><span className="mudo">nunca consultou</span><div className="mudo pequeno">contato em {dataBR(i.cadastrado_em)}{i.origem && ` via ${i.origem}`}</div></> : '—'}</td>
+                  <td>{i.ultimo_procedimento || (i.ultima_categoria ? CATEGORIAS[i.ultima_categoria] : i.interesse ? `Procura: ${i.interesse}` : '—')}
                     <div className="mudo pequeno">{nomeUsuario(i.profissional_id)}{i.visitas === 1 && ' · veio 1 vez'}</div></td>
                   <td><Badge tom={MOTIVOS[i.motivo].tom}>{MOTIVOS[i.motivo].rotulo}</Badge>
                     {i.motivo === 'plano_encerrado' && i.plano_fim && <div className="mudo pequeno">{i.plano_nome} · fim {dataBR(i.plano_fim)}</div>}</td>
@@ -228,6 +232,50 @@ export function Rastreio() {
         </div>
       )}
       {contato && <RegistrarContato item={contato.item} canalInicial={contato.canal} onClose={() => setContato(null)} onSalvo={carregar} />}
+    </div>
+  )
+}
+
+type AbaR = 'retorno' | 'orcamentos' | 'nps' | 'aniversarios' | 'indicacoes'
+
+export function Rastreio() {
+  const { eh, cad } = useApp()
+  const [params, setParams] = useSearchParams()
+  const equipe = eh('gestor', 'secretaria', 'financeiro')
+  const aba = (params.get('aba') as AbaR) || 'retorno'
+  const [cont, setCont] = useState<Partial<Record<AbaR, number>>>({})
+  useEffect(() => {
+    if (!equipe) return
+    let timer = 0
+    const contar = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => contarRelacionamento(cad.config?.orcamento_dias ?? 3)
+        .then(c => setCont({ orcamentos: c.orcamentos, nps: c.nps, aniversarios: c.aniversarios, indicacoes: c.indicacoes })), 300)
+    }
+    contar()
+    window.addEventListener('relacionamento', contar)
+    return () => { window.removeEventListener('relacionamento', contar); window.clearTimeout(timer) }
+  }, [equipe, cad.config?.orcamento_dias])
+
+  const abas: [AbaR, string][] = [
+    ['retorno', '🔁 Retorno'], ['orcamentos', '💰 Orçamentos'], ['nps', '⭐ Satisfação'],
+    ...(equipe ? [['aniversarios', '🎂 Aniversários'], ['indicacoes', '🤝 Indicações']] as [AbaR, string][] : []),
+  ]
+  return (
+    <div>
+      <div className="pagina-cab"><h1>Rastreio e relacionamento</h1></div>
+      <div className="abas abas-rolagem">
+        {abas.map(([k, r]) => (
+          <button key={k} className={`aba ${aba === k ? 'aba-on' : ''}`} onClick={() => setParams(k === 'retorno' ? {} : { aba: k })}>
+            {r}{!!cont[k] && <span className="sino-num">{cont[k]}</span>}
+          </button>
+        ))}
+      </div>
+      {aba === 'retorno' && <AbaRetorno />}
+      {aba === 'orcamentos' && <AbaOrcamentos />}
+      {aba === 'nps' && <AbaNps />}
+      {aba === 'aniversarios' && equipe && <AbaAniversarios />}
+      {aba === 'indicacoes' && equipe && <AbaIndicacoes />}
     </div>
   )
 }

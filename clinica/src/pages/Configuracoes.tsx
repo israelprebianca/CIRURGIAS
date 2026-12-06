@@ -21,6 +21,7 @@ function AbaClinica() {
   const [f, setF] = useState({
     rDias: String(c?.rastreio_dias ?? 45), rProc: String(c?.rastreio_proc_dias ?? 30), rConv: c?.rastreio_incluir_convenio ?? false,
     rReap: String(c?.rastreio_reaparece_dias ?? 7),
+    google: c?.link_avaliacao_google || '', nps: String(c?.nps_dias ?? 2), lead: String(c?.lead_dias ?? 2), orc: String(c?.orcamento_dias ?? 3),
     link: c?.link_controle_cirurgico || '', nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
   async function salvar() {
     const rep = Number(f.repasse)
@@ -29,7 +30,9 @@ function AbaClinica() {
       nome_clinica: f.nome_clinica.trim(), repasse_medico_padrao: rep, nf_alerta_dias: Number(f.nf) || 3,
       pendencia_prazo_dias: Number(f.pend) || 2, link_controle_cirurgico: f.link.trim() || null,
       rastreio_dias: Number(f.rDias) || 45, rastreio_proc_dias: Number(f.rProc) || 30, rastreio_incluir_convenio: f.rConv,
-      rastreio_reaparece_dias: Number(f.rReap) || 7, atualizado_em: new Date().toISOString(),
+      rastreio_reaparece_dias: Number(f.rReap) || 7,
+      link_avaliacao_google: f.google.trim() || null, nps_dias: Number(f.nps) || 2, lead_dias: Number(f.lead) || 2, orcamento_dias: Number(f.orc) || 3,
+      atualizado_em: new Date().toISOString(),
     }).eq('id', 1)
     if (error) { toast(erroMsg(error), 'erro'); return }
     toast('Configurações salvas'); recarregarCadastros()
@@ -52,6 +55,12 @@ function AbaClinica() {
         <Campo rotulo="Reavaliação pós-procedimento após (dias)" dica="Para procedimentos de dor e medicina regenerativa."><input type="number" min={1} value={f.rProc} onChange={e => setF({ ...f, rProc: e.target.value })} /></Campo>
         <Campo rotulo="Tentar de novo quem não respondeu após (dias)"><input type="number" min={1} value={f.rReap} onChange={e => setF({ ...f, rReap: e.target.value })} /></Campo>
         <label className="check"><input type="checkbox" checked={f.rConv} onChange={e => setF({ ...f, rConv: e.target.checked })} /> Incluir pacientes de convênio no rastreio</label>
+        <Campo rotulo="Contato que não agendou entra no rastreio após (dias)"><input type="number" min={1} value={f.lead} onChange={e => setF({ ...f, lead: e.target.value })} /></Campo>
+        <Campo rotulo="Cobrar orçamento em aberto após (dias)"><input type="number" min={1} value={f.orc} onChange={e => setF({ ...f, orc: e.target.value })} /></Campo>
+        <Campo rotulo="Enviar pesquisa de satisfação após (dias)"><input type="number" min={0} value={f.nps} onChange={e => setF({ ...f, nps: e.target.value })} /></Campo>
+        <Campo rotulo="Link para avaliar a clínica no Google" dica="No Perfil da Empresa do Google: Pedir avaliações → copiar link">
+          <input type="url" placeholder="https://g.page/r/…/review" value={f.google} onChange={e => setF({ ...f, google: e.target.value })} />
+        </Campo>
       </div>
       <p className="mudo pequeno">O percentual é gravado em cada atendimento no momento do lançamento. Mudar aqui vale para os próximos lançamentos.</p>
       <button className="btn" onClick={salvar}>Salvar</button>

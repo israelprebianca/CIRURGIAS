@@ -20,7 +20,7 @@ export function PacienteBusca({ valor, onChange, autoFocus }: {
   const [res, setRes] = useState<Paciente[]>([])
   const [aberto, setAberto] = useState(false)
   const [novo, setNovo] = useState(false)
-  const [form, setForm] = useState({ nome: '', telefone: '', cpf: '', origem_id: '', indicado_por: '' })
+  const [form, setForm] = useState({ nome: '', telefone: '', cpf: '', nascimento: '', origem_id: '', indicado_por: '' })
   const [salvando, setSalvando] = useState(false)
   const timer = useRef<number>(0)
 
@@ -42,6 +42,7 @@ export function PacienteBusca({ valor, onChange, autoFocus }: {
 
   const origens = cad.origens.filter(o => o.ativo)
   const origemSel = origens.find(o => o.id === form.origem_id)
+  const nomeOrigem = (id: string | null) => cad.origens.find(o => o.id === id)?.nome
 
   async function salvarNovo() {
     if (!form.nome.trim()) { toast('Informe o nome do paciente', 'erro'); return }
@@ -51,6 +52,8 @@ export function PacienteBusca({ valor, onChange, autoFocus }: {
       nome: form.nome.trim(),
       telefone: soDigitos(form.telefone) || null,
       cpf: soDigitos(form.cpf) || null,
+      data_nascimento: form.nascimento || null,
+      situacao_lead: 'agendou',
       origem_id: form.origem_id,
       indicado_por: origemSel?.pede_quem ? form.indicado_por.trim() || null : null,
     }).select().single()
@@ -80,6 +83,7 @@ export function PacienteBusca({ valor, onChange, autoFocus }: {
           <Campo rotulo="Nome do paciente *"><input autoFocus value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} /></Campo>
           <Campo rotulo="Telefone / WhatsApp"><input inputMode="tel" value={form.telefone} onChange={e => setForm({ ...form, telefone: e.target.value })} /></Campo>
           <Campo rotulo="CPF"><input inputMode="numeric" value={form.cpf} onChange={e => setForm({ ...form, cpf: e.target.value })} /></Campo>
+          <Campo rotulo="Data de nascimento" dica="Para a mensagem de aniversário"><input type="date" value={form.nascimento} max={new Date().toISOString().slice(0, 10)} onChange={e => setForm({ ...form, nascimento: e.target.value })} /></Campo>
         </div>
         <div className="campo-rotulo" style={{ marginTop: 8 }}>Como conheceu a clínica? *</div>
         <div className="chips">
@@ -117,13 +121,13 @@ export function PacienteBusca({ valor, onChange, autoFocus }: {
           {res.map(p => (
             <button type="button" key={p.id} className="busca-item" onMouseDown={() => { onChange(p); setTexto('') }}>
               <strong>{p.nome}</strong>
-              <span className="mudo">{[fmtTel(p.telefone), p.cpf].filter(Boolean).join(' · ')}</span>
+              <span className="mudo">{[fmtTel(p.telefone), p.cpf, nomeOrigem(p.origem_id) && `veio por ${nomeOrigem(p.origem_id)}`].filter(Boolean).join(' · ')}</span>
             </button>
           ))}
           <button type="button" className="busca-item busca-novo" onMouseDown={() => {
             const t = texto.trim()
             const pareceNumero = /^\d[\d\s().-]*$/.test(t)
-            setForm({ nome: pareceNumero ? '' : t, telefone: pareceNumero ? t : '', cpf: '', origem_id: '', indicado_por: '' })
+            setForm({ nome: pareceNumero ? '' : t, telefone: pareceNumero ? t : '', cpf: '', nascimento: '', origem_id: '', indicado_por: '' })
             setNovo(true)
           }}>
             + Cadastrar novo paciente {res.some(p => norm(p.nome) === norm(texto.trim())) ? '(homônimo)' : `"${texto.trim()}"`}
