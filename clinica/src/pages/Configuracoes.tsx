@@ -31,7 +31,7 @@ function AbaClinica() {
     rReap: String(c?.rastreio_reaparece_dias ?? 7),
     google: c?.link_avaliacao_google || '', nps: String(c?.nps_dias ?? 2), lead: String(c?.lead_dias ?? 2), orc: String(c?.orcamento_dias ?? 3),
     medico: c?.medico_principal || '', cidade: c?.cidade || '', cor: c?.cor_primaria || '#185FA5', logo: c?.logo || '',
-    fuso: c?.fuso || 'America/Sao_Paulo', dono: c?.email_dono || '',
+    fuso: c?.fuso || 'America/Sao_Paulo',
     link: c?.link_controle_cirurgico || '', nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
   async function salvar() {
     const rep = Number(f.repasse)
@@ -40,13 +40,13 @@ function AbaClinica() {
     const { error } = await supabase.from('config').update({
       nome_clinica: f.nome_clinica.trim(), repasse_medico_padrao: rep,
       medico_principal: f.medico.trim() || null, cidade: f.cidade.trim() || null, cor_primaria: f.cor, logo: f.logo || null,
-      fuso: f.fuso, email_dono: f.dono.trim().toLowerCase() || null, nf_alerta_dias: Number(f.nf) || 3,
+      fuso: f.fuso, nf_alerta_dias: Number(f.nf) || 3,
       pendencia_prazo_dias: Number(f.pend) || 2, link_controle_cirurgico: f.link.trim() || null,
       rastreio_dias: Number(f.rDias) || 45, rastreio_proc_dias: Number(f.rProc) || 30, rastreio_incluir_convenio: f.rConv,
       rastreio_reaparece_dias: Number(f.rReap) || 7,
       link_avaliacao_google: f.google.trim() || null, nps_dias: Number(f.nps) || 2, lead_dias: Number(f.lead) || 2, orcamento_dias: Number(f.orc) || 3,
       atualizado_em: new Date().toISOString(),
-    }).eq('id', 1)
+    }).eq('clinica_id', c!.clinica_id)
     if (error) { toast(erroMsg(error), 'erro'); return }
     toast('Configurações salvas'); recarregarCadastros()
   }
@@ -76,9 +76,6 @@ function AbaClinica() {
             }} /></label>
             {f.logo && <button type="button" className="btn btn-sec btn-peq" onClick={() => setF({ ...f, logo: '' })}>Remover</button>}
           </span>
-        </Campo>
-        <Campo rotulo="E-mail do responsável (dono)" dica="Quem se cadastrar com este e-mail vira gestor, se ainda não houver gestor. Os demais entram por convite (aba Usuários) ou aguardam liberação." largo>
-          <input type="email" value={f.dono} onChange={e => setF({ ...f, dono: e.target.value })} />
         </Campo>
         <div className="secao-titulo campo-largo">Financeiro e prazos</div>
         <Campo rotulo="Repasse padrão ao médico (%)" dica={`Divisão padrão: ${100 - rep}% clínica / ${rep}% médico. Pode ser ajustado por profissional em Usuários.`}>
@@ -152,7 +149,7 @@ function Convites() {
   useEffect(() => { carregar() }, [carregar])
   const texto = (c: { nome: string | null; email: string }) =>
     `Olá${c.nome ? ', ' + c.nome.split(' ')[0] : ''}! Você foi convidado(a) para o sistema da ${cad.config?.nome_clinica || 'clínica'}. ` +
-    `Acesse ${window.location.origin}, clique em "Criar cadastro" e use o e-mail ${c.email}. Seu acesso já estará liberado.`
+    `Acesse ${window.location.origin}, clique em "Criar cadastro", escolha "Fui convidado(a)" e use o e-mail ${c.email}. Seu acesso já estará liberado.`
   async function convidar() {
     const email = f.email.trim().toLowerCase()
     if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Informe um e-mail válido', 'erro'); return }

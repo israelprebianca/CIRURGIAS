@@ -11,10 +11,33 @@ export interface Profile {
   conselho: string | null
   repasse_percentual: number | null
   created_at: string
+  clinica_id: string | null
+  admin_plataforma: boolean
+}
+
+export interface Clinica {
+  id: string
+  nome: string
+  ativa: boolean
+  plano: string
+  teste_ate: string | null
+  observacoes: string | null
+  created_at: string
+}
+
+/** Linha do painel do administrador da plataforma */
+export interface ClinicaAdmin extends Clinica {
+  responsavel: string | null
+  email: string | null
+  usuarios: number
+  pacientes: number
+  atendimentos_30d: number
+  ultimo_uso: string | null
 }
 
 export interface Config {
   id: number
+  clinica_id: string
   nome_clinica: string
   repasse_medico_padrao: number
   nf_alerta_dias: number

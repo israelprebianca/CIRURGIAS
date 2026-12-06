@@ -129,6 +129,11 @@ export function Layout() {
               <span className="menu-icone" aria-hidden>🔗</span>Controle Cirúrgico ↗
             </a>
           )}
+          {perfil?.admin_plataforma && (
+            <NavLink to="/plataforma" className={({ isActive }) => `menu-item ${isActive ? 'ativo' : ''}`}>
+              <span className="menu-icone" aria-hidden>🛰</span>Plataforma
+            </NavLink>
+          )}
           <button className="menu-item menu-sair" onClick={() => supabase.auth.signOut()}>
             <span className="menu-icone" aria-hidden>↩</span>Sair
           </button>

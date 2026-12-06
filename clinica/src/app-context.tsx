@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { aplicarCor, preencherTexto } from './marca'
+import { NOME_APP } from './components/Marca'
 import type {
-  CategoriaAtendimento, Config, Convenio, Hospital, Origem, Papel, PrecoConvenio, Procedimento, Profile, Simples,
+  CategoriaAtendimento, Clinica, Config, Convenio, Hospital, Origem, Papel, PrecoConvenio, Procedimento, Profile, Simples,
 } from './types'
 
 export interface Cadastros {
@@ -27,11 +28,15 @@ const vazio: Cadastros = {
 interface Ctx {
   session: Session | null
   perfil: Profile | null
+  /** clínica do usuário logado */
+  clinica: Clinica | null
   carregando: boolean
   falha: boolean
   cad: Cadastros
   recarregarCadastros: () => Promise<void>
   recarregarPerfil: () => Promise<void>
+  /** perfil, clínica e cadastros (depois de entrar numa clínica) */
+  recarregarTudo: () => Promise<void>
   papel: Papel | null
   eh: (...p: Papel[]) => boolean
   veFinanceiro: boolean
@@ -51,17 +56,22 @@ export const useApp = () => useContext(AppCtx)
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [perfil, setPerfil] = useState<Profile | null>(null)
+  const [clinica, setClinica] = useState<Clinica | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [cad, setCad] = useState<Cadastros>(vazio)
 
   const [falha, setFalha] = useState(false)
 
   const carregarPerfil = useCallback(async (s: Session | null) => {
-    if (!s) { setPerfil(null); setFalha(false); return null }
+    if (!s) { setPerfil(null); setClinica(null); setFalha(false); aplicarCor(null); document.title = NOME_APP; return null }
     const { data, error } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle()
+    const p = data as Profile | null
+    let c: Clinica | null = null
+    if (p?.clinica_id) c = (await supabase.from('clinicas').select('*').eq('id', p.clinica_id).maybeSingle()).data as Clinica | null
     setFalha(Boolean(error))
-    setPerfil(data as Profile | null)
-    return data as Profile | null
+    setPerfil(p)
+    setClinica(c)
+    return p && (!c || c.ativa) ? p : null
   }, [])
 
   const recarregarCadastros = useCallback(async () => {
@@ -113,8 +123,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const cats = new Map(cad.categorias.map(c => [c.chave, c.nome]))
     const vars = { clinica: cad.config?.nome_clinica, medico: cad.config?.medico_principal, cidade: cad.config?.cidade }
     return {
-      session, perfil, carregando, falha, cad, recarregarCadastros,
+      session, perfil, clinica, carregando, falha, cad, recarregarCadastros,
       recarregarPerfil: async () => { await carregarPerfil(session) },
+      recarregarTudo: async () => { const p = await carregarPerfil(session); if (p?.ativo) await recarregarCadastros() },
       papel,
       eh: (...p) => papel != null && p.includes(papel),
       veFinanceiro: papel === 'gestor' || papel === 'financeiro',
@@ -124,7 +135,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       categoriasUso: cad.categorias.filter(c => c.ativo && !c.sistema),
       preencher: (texto, extra) => preencherTexto(texto, { ...vars, ...extra }),
     }
-  }, [session, perfil, carregando, falha, cad, recarregarCadastros, carregarPerfil])
+  }, [session, perfil, clinica, carregando, falha, cad, recarregarCadastros, carregarPerfil])
 
   return <AppCtx.Provider value={valor}>{children}</AppCtx.Provider>
 }

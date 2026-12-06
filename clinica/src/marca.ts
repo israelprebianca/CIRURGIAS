@@ -10,8 +10,11 @@ const mistura = (rgb: number[], alvo: number, t: number) =>
   '#' + rgb.map(c => Math.round(c + (alvo - c) * t).toString(16).padStart(2, '0')).join('')
 
 /** Aplica a cor principal da clínica em todo o sistema. */
+export const COR_PADRAO = '#185FA5'
+
 export function aplicarCor(cor: string | null | undefined) {
-  const rgb = hexRgb(cor || '')
+  cor = cor || COR_PADRAO
+  const rgb = hexRgb(cor)
   if (!rgb) return
   const r = document.documentElement.style
   r.setProperty('--accent', '#' + rgb.map(c => c.toString(16).padStart(2, '0')).join(''))

@@ -1,20 +1,5 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../supabase'
-import { aplicarCor } from '../marca'
-
-export interface MarcaPublica { nome: string; cor: string | null; logo: string | null }
-
-/** Nome, cor e logo da clínica para telas sem login (entrada, pesquisa de satisfação). */
-export function useMarcaPublica() {
-  const [marca, setMarca] = useState<MarcaPublica | null>(null)
-  useEffect(() => {
-    supabase.rpc('marca_publica').then(({ data }) => {
-      const m = (data as MarcaPublica[] | null)?.[0]
-      if (m) { setMarca(m); aplicarCor(m.cor); document.title = m.nome }
-    })
-  }, [])
-  return marca
-}
+/** Nome do sistema (o mesmo para todas as clínicas): definido no Netlify por VITE_NOME_APP */
+export const NOME_APP: string = import.meta.env.VITE_NOME_APP || 'Gestão da Clínica'
 
 /** Logo da clínica (ou o símbolo padrão) */
 export function LogoClinica({ logo, className }: { logo: string | null | undefined; className: string }) {

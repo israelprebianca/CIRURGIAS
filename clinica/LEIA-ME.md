@@ -1,4 +1,6 @@
-# Clínica da Dor Medianeira — Sistema de gestão
+# Gestão da Clínica — sistema de gestão para clínicas
+
+Feito para a Clínica da Dor Medianeira e preparado para atender várias clínicas no mesmo endereço.
 
 Sistema web (funciona no computador e no celular) para gestão financeira e operacional da clínica.
 
@@ -34,28 +36,29 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 
 ### 1. Supabase (banco de dados, login e arquivos)
 
+Um único projeto Supabase atende **todas as clínicas**. Cada registro pertence a uma clínica e o próprio banco
+impede que uma clínica veja os dados de outra.
+
 1. Em https://supabase.com crie um projeto novo. **Região: South America (São Paulo)**. Guarde a senha do banco.
 2. Menu **SQL Editor** → **New query**. Cole e rode (**Run**), um de cada vez, nesta ordem:
    `supabase/01_schema.sql`, `02_dados_iniciais.sql`, `03_planos_e_pendencias.sql`, `04_rastreio.sql`,
-   `05_marketing_e_mensagens.sql`, `06_relacionamento.sql`, `07_pesquisa_link.sql`, `08_personalizacao.sql`.
-3. **Dados da clínica**: rode o arquivo de modelo da clínica. Para a Clínica da Dor Medianeira é
-   `supabase/modelos/clinica_da_dor_medianeira.sql` (nome, Dr. Israel, convênios Unimed/LAR/Frimesa, categorias de dor
-   e regenerativa, procedimentos e a lista de procedimentos cirúrgicos). Para outra clínica, copie esse arquivo, troque os dados e rode a cópia,
-   ou pule este passo e cadastre tudo pela tela de Configurações.
-4. **Quem vira gestor**: ainda no SQL Editor, rode (com o e-mail do responsável pela clínica):
-   `update config set email_dono = 'email.do.dono@exemplo.com';`
-   Só quem se cadastrar com esse e-mail vira gestor. Sem isso, o **primeiro** cadastro do sistema vira gestor.
-5. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
-6. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
+   `05_marketing_e_mensagens.sql`, `06_relacionamento.sql`, `07_pesquisa_link.sql`, `08_personalizacao.sql`,
+   `09_multiclinica.sql`.
+3. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
+4. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
 
-> Se algum dia rodar o `01_schema.sql` de novo, rode também do `03` ao `08` em seguida.
+> **Depois do `09`, não rode de novo os arquivos 01 a 08** nem os modelos. As próximas atualizações virão em arquivos novos (10, 11…).
 
-#### Já usava o sistema antes desta versão?
+#### Já usava o sistema antes desta versão? (Clínica da Dor Medianeira)
 
-Rode só o `supabase/08_personalizacao.sql` e depois o `supabase/modelos/clinica_da_dor_medianeira.sql`. Nada é apagado:
-o 08 transforma as categorias fixas em categorias editáveis, troca "Dr. Israel" e o nome da clínica nas mensagens por
-`{medico}` e `{clinica}` (o texto que aparece continua igual) e cria os convites. O modelo preenche médico e cidade e só
-inclui o que ainda não existe.
+No SQL Editor, rode **nesta ordem** (cada um uma vez só):
+1. `supabase/08_personalizacao.sql` (se ainda não rodou)
+2. `supabase/modelos/clinica_da_dor_medianeira.sql` (se ainda não rodou)
+3. `supabase/09_multiclinica.sql`: todos os dados e usuários atuais viram a primeira clínica do sistema. Nada é apagado.
+4. Para você ver o painel **Plataforma** (lista de clínicas), rode com o seu e-mail:
+   `update public.profiles set admin_plataforma = true where email = 'seu.email@exemplo.com';`
+
+Depois publique a nova versão do site (o Netlify faz sozinho ao receber a atualização do GitHub).
 
 > A chave `service_role` **nunca** deve ser colocada no Netlify nem no código.
 
@@ -66,23 +69,32 @@ inclui o que ainda não existe.
 3. Em **Site configuration → Environment variables**, crie:
    - `VITE_SUPABASE_URL` = Project URL do Supabase
    - `VITE_SUPABASE_ANON_KEY` = chave anon public
-   - `VITE_NOME_APP` = nome do aplicativo instalado (ex.: `Clínica da Dor Medianeira`) e `VITE_NOME_CURTO` = nome curto que aparece embaixo do ícone (ex.: `Clínica da Dor`). Opcionais: sem eles fica "Gestão da Clínica".
+   - `VITE_NOME_APP` = nome do sistema na tela de entrada e no aplicativo instalado, e `VITE_NOME_CURTO` = nome curto embaixo do ícone. Opcionais: sem eles fica "Gestão da Clínica". Como o endereço é o mesmo para todas as clínicas, use um nome de produto, não o de uma clínica. Depois de entrar, cada usuário vê o nome, a cor e o logo da própria clínica.
 4. **Deploy**. Se trocar as variáveis depois, faça um novo deploy.
 
-### 3. Primeiro acesso
+### 3. Primeiro acesso de cada clínica
 
-1. **O responsável cria o cadastro primeiro** (tela de login → "Criar cadastro") com o e-mail do passo 1.4. Ele entra como **Gestor**.
-2. Em **Configurações → Usuários → Convidar pessoa da equipe**, o gestor informa e-mail, nome e perfil de cada pessoa (Luciana, secretárias, médicos) e clica **Convidar**. A mensagem do convite é copiada: cole no WhatsApp ou e-mail. Quando a pessoa criar o cadastro com esse e-mail, já entra liberada com o perfil certo.
-3. Quem se cadastrar **sem convite** aparece em Usuários como "Aguardando liberação" e não vê nada até o gestor escolher o perfil e marcar **Ativo**.
-4. Marque **Atende** em quem realiza atendimentos (médicos e o próprio Dr. Israel).
-5. **Repasse**: o padrão é 70% para o médico. Para o Dr. Israel, como sócio, ajuste o "Repasse %" dele em Usuários (por exemplo, 0% se a produção dele deve ficar toda na clínica no painel). Sem isso, o painel mostra 70% da produção dele como repasse.
+1. O responsável abre o site → **Criar cadastro** → **Cadastrar minha clínica**, informa o nome da clínica, o próprio nome, e-mail e senha. Ele entra como **Gestor** e a clínica já vem com as listas iniciais (origens, categorias, mensagens, tipos de pendência e de despesa).
+2. Em **Configurações → Usuários → Convidar pessoa da equipe**, o gestor informa e-mail, nome e perfil de cada pessoa e clica **Convidar**. A mensagem do convite é copiada: cole no WhatsApp ou e-mail. A pessoa abre o site → **Criar cadastro** → **Fui convidado(a)** e já entra liberada, na clínica certa.
+3. Quem criar um login sem convite vê a tela "Quase lá": pode pedir o convite ao gestor (e clicar **Já fui convidado(a)**) ou cadastrar a própria clínica.
+4. Marque **Atende** em quem realiza atendimentos e ajuste o **Repasse %** de cada profissional em Usuários (o padrão é 70% para o médico; para sócios, ajuste conforme o caso).
+
+### Painel Plataforma (dono do sistema)
+
+Quem tem `admin_plataforma` (item 4 de "Já usava o sistema", acima; numa instalação nova, rode a mesma linha depois de criar seu login) vê o menu **🛰 Plataforma**:
+- todas as clínicas, com responsável, número de usuários e pacientes, atendimentos dos últimos 30 dias e último uso (**nunca** dados de pacientes);
+- plano (teste, fundador, mensal, anual, cortesia), data de fim do teste e anotações;
+- **Ativa**: desmarcar suspende na hora o acesso de todos os usuários da clínica (os dados ficam guardados); marcar de novo libera;
+- botão **Copiar convite para nova clínica**: mensagem pronta com o endereço e o passo a passo para mandar a quem vai testar.
+
+Clínicas novas começam no plano **teste** com 30 dias. Por enquanto nada é bloqueado automaticamente no fim do teste: você decide no painel.
 
 > Por padrão o Supabase pede confirmação de e-mail no cadastro. Para desligar: **Authentication → Providers → Email → Confirm email**.
 
 ### 4. Configurar antes de usar
 
 Em **Configurações**:
-- **Clínica → Identidade**: nome da clínica, médico principal, cidade, fuso horário, **cor** e **logo**. O nome e o logo aparecem no topo, na tela de entrada e na pesquisa de satisfação; a cor muda os botões e destaques. Médico, clínica e cidade preenchem `{medico}`, `{clinica}` e `{cidade}` nas mensagens.
+- **Clínica → Identidade**: nome da clínica, médico principal, cidade, fuso horário, **cor** e **logo**. O nome e o logo aparecem no topo (depois de entrar) e na pesquisa de satisfação; a cor muda os botões e destaques. Médico, clínica e cidade preenchem `{medico}`, `{clinica}` e `{cidade}` nas mensagens.
 - **Categorias**: os grupos de atendimento usados no painel (Consulta, Procedimento de dor, Exame…). Marque **Gera reavaliação** nas categorias de procedimento para o paciente entrar no rastreio pós-procedimento.
 - **Procedimentos e exames**: ajuste os 5 exemplos e cadastre os seus, com o valor particular. Marque **Botão rápido** nos mais usados.
 - **Valores por convênio**: quanto Unimed, LAR, Frimesa etc. pagam por procedimento.
@@ -117,7 +129,8 @@ clinica/
   supabase/01_schema.sql         tabelas, permissões por perfil (RLS), gatilhos, storage
   supabase/02_dados_iniciais.sql dados genéricos: origens, categorias, mensagens
   supabase/03 … 08               módulos adicionados depois (planos, rastreio, marketing, relacionamento, pesquisa, personalização)
-  supabase/modelos/              dados de cada clínica (convênios, procedimentos, médico, cidade)
+  supabase/09_multiclinica.sql   várias clínicas no mesmo banco, convites, painel da plataforma
+  supabase/modelos/              dados de uma clínica para rodar ANTES do 09 (convênios, procedimentos, médico, cidade)
   src/pages/                     telas
   src/components/                peças reutilizáveis (anexos, busca de paciente, gráficos)
 ```

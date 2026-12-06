@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { erroMsg } from '../util'
-import { LogoClinica, useMarcaPublica } from '../components/Marca'
+import { LogoClinica } from '../components/Marca'
+import { aplicarCor } from '../marca'
 
-interface Info { primeiro_nome: string; clinica: string; respondida: boolean; expirada: boolean }
+interface Info { primeiro_nome: string; clinica: string; respondida: boolean; expirada: boolean; cor: string | null; logo: string | null }
 
 /** Página aberta pelo paciente (sem login) a partir do link enviado no WhatsApp. */
 export function PesquisaPublica({ token }: { token: string }) {
-  const marca = useMarcaPublica()
   const [info, setInfo] = useState<Info | null | 'erro'>(null)
   const [nota, setNota] = useState<number | null>(null)
   const [coment, setComent] = useState('')
@@ -20,6 +20,7 @@ export function PesquisaPublica({ token }: { token: string }) {
     supabase.rpc('pesquisa_publica', { t: token }).then(({ data, error }) => {
       const r = (data as Info[] | null)?.[0]
       setInfo(error || !r ? 'erro' : r)
+      if (r) { aplicarCor(r.cor); document.title = r.clinica }
     })
   }, [token])
 
@@ -37,7 +38,7 @@ export function PesquisaPublica({ token }: { token: string }) {
     window.location.href = (fim as { google: string }).google
   }
 
-  const clinica = info && info !== 'erro' ? info.clinica : marca?.nome || ''
+  const clinica = info && info !== 'erro' ? info.clinica : ''
   let corpo
   if (info === null) corpo = <p className="mudo">Carregando…</p>
   else if (info === 'erro') corpo = <p>Link inválido. Confira se copiou o endereço completo da mensagem.</p>
@@ -82,7 +83,7 @@ export function PesquisaPublica({ token }: { token: string }) {
   return (
     <div className="tela-cheia">
       <div className="login-caixa pesquisa-caixa">
-        <LogoClinica logo={marca?.logo} className="login-marca" />
+        <LogoClinica logo={info && info !== 'erro' ? info.logo : null} className="login-marca" />
         <div className="mudo pequeno" style={{ marginBottom: 8 }}>{clinica}</div>
         {corpo}
       </div>

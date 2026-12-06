@@ -2,7 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppProvider, useApp } from './app-context'
 import { ToastProvider, Carregando } from './components/ui'
 import { Layout } from './components/Layout'
-import { Login, Aguardando } from './pages/Login'
+import { Login, Aguardando, SemClinica, Suspensa } from './pages/Login'
+import { Plataforma } from './pages/Plataforma'
 import { Inicio } from './pages/Inicio'
 import { Atendimentos } from './pages/Atendimentos'
 import { Pendencias } from './pages/Pendencias'
@@ -26,7 +27,7 @@ function Restrito({ papeis, children }: { papeis: Papel[]; children: ReactNode }
 }
 
 function Rotas() {
-  const { session, perfil, carregando, cad, falha } = useApp()
+  const { session, perfil, clinica, carregando, cad, falha } = useApp()
   if (carregando) return <div className="tela-cheia"><Carregando /></div>
   if (!session) return <Login />
   if (falha) return (
@@ -40,6 +41,8 @@ function Rotas() {
     </div>
   )
   if (!perfil) return <div className="tela-cheia"><Carregando /></div>
+  if (!perfil.clinica_id) return <SemClinica />
+  if (clinica && !clinica.ativa) return <Suspensa />
   if (!perfil.ativo || !perfil.papel) return <Aguardando />
   if (!cad.config) return <div className="tela-cheia"><Carregando /></div>
   return (
@@ -58,6 +61,7 @@ function Rotas() {
         <Route path="despesas" element={<Restrito papeis={['gestor', 'financeiro']}><Despesas /></Restrito>} />
         <Route path="configuracoes" element={<Restrito papeis={['gestor']}><Configuracoes /></Restrito>} />
         <Route path="perfil" element={<Perfil />} />
+        {perfil.admin_plataforma && <Route path="plataforma" element={<Plataforma />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
