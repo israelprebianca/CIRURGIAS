@@ -1,0 +1,70 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppProvider, useApp } from './app-context'
+import { ToastProvider, Carregando } from './components/ui'
+import { Layout } from './components/Layout'
+import { Login, Aguardando } from './pages/Login'
+import { Inicio } from './pages/Inicio'
+import { Atendimentos } from './pages/Atendimentos'
+import { Pendencias } from './pages/Pendencias'
+import { NotasFiscais } from './pages/NotasFiscais'
+import { Cirurgias } from './pages/Cirurgias'
+import { Mensagens } from './pages/Mensagens'
+import { Despesas } from './pages/Despesas'
+import { Caixa } from './pages/Caixa'
+import { Configuracoes } from './pages/Configuracoes'
+import { Perfil } from './pages/Perfil'
+import type { Papel } from './types'
+import type { ReactNode } from 'react'
+
+function Restrito({ papeis, children }: { papeis: Papel[]; children: ReactNode }) {
+  const { eh } = useApp()
+  return eh(...papeis) ? <>{children}</> : <Navigate to="/" replace />
+}
+
+function Rotas() {
+  const { session, perfil, carregando, cad, falha } = useApp()
+  if (carregando) return <div className="tela-cheia"><Carregando /></div>
+  if (!session) return <Login />
+  if (falha) return (
+    <div className="tela-cheia">
+      <div className="login-caixa">
+        <div className="login-marca">⚠️</div>
+        <h1>Sem conexão com o servidor</h1>
+        <p className="mudo">Verifique a internet e tente novamente.</p>
+        <button className="btn" onClick={() => window.location.reload()}>Tentar novamente</button>
+      </div>
+    </div>
+  )
+  if (!perfil) return <div className="tela-cheia"><Carregando /></div>
+  if (!perfil.ativo || !perfil.papel) return <Aguardando />
+  if (!cad.config) return <div className="tela-cheia"><Carregando /></div>
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Inicio />} />
+        <Route path="atendimentos" element={<Atendimentos />} />
+        <Route path="pendencias" element={<Restrito papeis={['gestor', 'secretaria', 'medico']}><Pendencias /></Restrito>} />
+        <Route path="cirurgias" element={<Cirurgias />} />
+        <Route path="notas-fiscais" element={<Restrito papeis={['gestor', 'financeiro', 'secretaria']}><NotasFiscais /></Restrito>} />
+        <Route path="mensagens" element={<Mensagens />} />
+        <Route path="caixa" element={<Restrito papeis={['gestor', 'financeiro', 'secretaria']}><Caixa /></Restrito>} />
+        <Route path="despesas" element={<Restrito papeis={['gestor', 'financeiro']}><Despesas /></Restrito>} />
+        <Route path="configuracoes" element={<Restrito papeis={['gestor']}><Configuracoes /></Restrito>} />
+        <Route path="perfil" element={<Perfil />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AppProvider>
+          <Rotas />
+        </AppProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  )
+}

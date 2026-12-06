@@ -1,0 +1,93 @@
+# Clínica da Dor Medianeira — Sistema de gestão
+
+Sistema web (funciona no computador e no celular) para gestão financeira e operacional da clínica.
+
+## O que tem nesta versão (Fase 1)
+
+| Módulo | Quem usa |
+|---|---|
+| **Painel da clínica**: faturamento, particular × convênio, por categoria, por profissional, repasse, despesas, resultado, **origem dos pacientes** e quem mais indicou | Gestor, financeiro |
+| **Tela rápida da secretária**: atalhos (teclas A, P, N, M) e lista "Precisa de ação agora" | Secretária |
+| **Atendimentos**: paciente, profissional, particular/convênio, procedimentos (valor preenchido pela tabela), forma de pagamento | Todos (cada um vê o que pode) |
+| **Pendências** dos profissionais, com anexo de arquivo e aviso para quem pediu | Gestor, secretária, médicos |
+| **Notas fiscais** em quadro: solicitada pelo paciente → solicitada à contabilidade → recebida → enviada | Gestor, financeiro, secretária |
+| **Cirurgias**: indicação → autorização do convênio → a agendar (com datas de preferência do paciente) → agendada → realizada | Gestor, secretária, médicos |
+| **Mensagens de WhatsApp** para quebrar objeções, incluindo "Quem é o Dr. Israel" | Todos |
+| **Caixa do dia** "às cegas": a secretária informa o que contou e só a gestão vê a diferença | Secretária informa; gestor/financeiro conferem |
+| **Despesas** com **foto da nota/comprovante** (câmera do celular) e contas a pagar | Gestor, financeiro |
+| **Configurações**: procedimentos, exames e valores, valores por convênio, convênios, repasse (padrão 30% clínica / 70% médico), usuários, hospitais, origens, histórico de alterações | Gestor |
+
+### O que cada perfil enxerga
+
+- **Gestor** (Israel e Luciana): tudo.
+- **Financeiro**: números, atendimentos, despesas, caixa, notas fiscais e cirurgias com valores. Não vê pendências nem configurações.
+- **Secretária**: lança atendimentos e vê **somente os lançamentos que ela mesma fez hoje**. **Não vê** faturamento, totais, painel, despesas, repasses nem valores de cirurgia. O bloqueio é feito no banco de dados, não só na tela.
+- **Médico / profissional**: os próprios atendimentos, produção e repasse, as próprias pendências e cirurgias.
+
+---
+
+## Como colocar no ar (uma vez só)
+
+### 1. Supabase (banco de dados, login e arquivos)
+
+1. Em https://supabase.com crie um projeto novo. **Região: South America (São Paulo)**. Guarde a senha do banco.
+2. Menu **SQL Editor** → **New query** → cole todo o conteúdo de `supabase/01_schema.sql` → **Run**.
+3. Nova query → cole `supabase/02_dados_iniciais.sql` → **Run**.
+4. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
+5. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
+
+> A chave `service_role` **nunca** deve ser colocada no Netlify nem no código.
+
+### 2. Netlify (site)
+
+1. **Add new site → Import an existing project → GitHub** → escolha o repositório `CIRURGIAS` (crie um site **novo**; o site do Controle Cirúrgico antigo continua igual).
+2. Em **Base directory** coloque `clinica`. O arquivo `clinica/netlify.toml` já define o comando `npm run build`, a pasta `dist` e o redirecionamento das páginas.
+3. Em **Site configuration → Environment variables**, crie:
+   - `VITE_SUPABASE_URL` = Project URL do Supabase
+   - `VITE_SUPABASE_ANON_KEY` = chave anon public
+4. **Deploy**. Se trocar as variáveis depois, faça um novo deploy.
+
+### 3. Primeiro acesso
+
+1. **O Dr. Israel cria o cadastro primeiro** (tela de login → "Criar cadastro"). **O primeiro cadastro do sistema vira Gestor automaticamente.**
+2. Luciana, secretárias e demais profissionais criam o próprio cadastro. Eles aparecem em **Configurações → Usuários** como "Aguardando liberação". O gestor escolhe o perfil e marca **Ativo**.
+3. Marque **Atende** em quem realiza atendimentos (médicos e o próprio Dr. Israel).
+4. **Repasse**: o padrão é 70% para o médico. Para o Dr. Israel, como sócio, ajuste o "Repasse %" dele em Usuários (por exemplo, 0% se a produção dele deve ficar toda na clínica no painel). Sem isso, o painel mostra 70% da produção dele como repasse.
+
+> Por padrão o Supabase pede confirmação de e-mail no cadastro. Para desligar: **Authentication → Providers → Email → Confirm email**.
+
+### 4. Configurar antes de usar
+
+Em **Configurações**:
+- **Procedimentos e exames**: ajuste os 5 exemplos e cadastre os seus, com o valor particular. Marque **Botão rápido** nos mais usados.
+- **Valores por convênio**: quanto Unimed, LAR, Frimesa etc. pagam por procedimento.
+- **Hospitais** onde operam.
+- **Mensagens** (menu Mensagens): complete os trechos entre [colchetes], principalmente "Quem é o Dr. Israel". Revise conforme as regras de publicidade médica do CFM (sem promessa de resultado).
+
+---
+
+## Desenvolvimento local
+
+```bash
+cd clinica
+cp .env.example .env.local   # preencha com os dados do Supabase
+npm install
+npm run dev
+```
+
+## Estrutura
+
+```
+clinica/
+  supabase/01_schema.sql         tabelas, permissões por perfil (RLS), gatilhos, storage
+  supabase/02_dados_iniciais.sql convênios, origens, tipos, mensagens, procedimentos cirúrgicos
+  src/pages/                     telas
+  src/components/                peças reutilizáveis (anexos, busca de paciente, gráficos)
+```
+
+## Observações
+
+- **LGPD**: o sistema guarda o mínimo do paciente (nome, telefone, CPF, origem). O prontuário fica no sistema de prontuário de vocês. Arquivos ficam em armazenamento privado: só abre quem tem permissão, por link temporário.
+- **Plano do Supabase**: o gratuito pausa o projeto depois de 7 dias sem uso e não tem backup automático. Para uso real, o plano **Pro** (US$ 25/mês) tem backups diários.
+- **Histórico**: alterações em atendimentos, despesas, notas, cirurgias, usuários e preços ficam registradas (quem, quando, o que mudou) em Configurações → Histórico de alterações.
+- O **Controle Cirúrgico antigo** (`index.html` na raiz do repositório) continua funcionando como antes. A lista de procedimentos cirúrgicos dele já foi importada para o novo sistema.
