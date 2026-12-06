@@ -78,6 +78,15 @@ Em **Configurações**:
 
 ---
 
+## Instalar como aplicativo
+
+O sistema é um site, mas pode ser instalado e fica com ícone próprio, abrindo em janela própria (sem barra do navegador):
+- **Computador (Chrome ou Edge)**: abra o endereço do sistema e clique no ícone de instalar na barra de endereço (ou menu ⋮ → "Instalar Clínica da Dor"). Ele aparece no menu Iniciar / área de trabalho.
+- **Android (Chrome)**: menu ⋮ → "Adicionar à tela inicial" / "Instalar app".
+- **iPhone (Safari)**: botão Compartilhar → "Adicionar à Tela de Início".
+
+Precisa de internet para funcionar (os dados ficam no Supabase). Atualizações publicadas no Netlify chegam sozinhas para todos.
+
 ## Desenvolvimento local
 
 ```bash
