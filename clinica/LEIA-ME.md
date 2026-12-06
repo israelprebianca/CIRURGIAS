@@ -11,6 +11,7 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 | **Atendimentos**: paciente, profissional, particular/convênio, procedimentos (valor preenchido pela tabela), forma de pagamento | Todos (cada um vê o que pode) |
 | **Minhas pendências** no início de todos os perfis, com status **Pendente / Em resolução / Resolvido**, anexo de arquivo e aviso para quem pediu | Todos |
 | **Planos de acompanhamento**: venda, início e fim, consultas incluídas, consultas usadas, planos padrão e alerta de renovação | Gestor, financeiro, secretária (médico vê os seus) |
+| **Rastreio de pacientes**: particulares sem retorno há 45+ dias, reavaliação pós-procedimento e planos encerrados, com mensagem pronta no WhatsApp e registro de contato | Gestor, financeiro, secretária (médico vê os seus) |
 | **Notas fiscais** em quadro: solicitada pelo paciente → solicitada à contabilidade → recebida → enviada | Gestor, financeiro, secretária |
 | **Cirurgias**: indicação → autorização do convênio → a agendar (com datas de preferência do paciente) → agendada → realizada | Gestor, secretária, médicos |
 | **Mensagens de WhatsApp** para quebrar objeções, incluindo "Quem é o Dr. Israel" | Todos |
@@ -35,8 +36,9 @@ Sistema web (funciona no computador e no celular) para gestão financeira e oper
 2. Menu **SQL Editor** → **New query** → cole todo o conteúdo de `supabase/01_schema.sql` → **Run**.
 3. Nova query → cole `supabase/02_dados_iniciais.sql` → **Run**.
 4. Nova query → cole `supabase/03_planos_e_pendencias.sql` → **Run**.
+5. Nova query → cole `supabase/04_rastreio.sql` → **Run**.
 
-> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03` em seguida.
+> Se algum dia rodar o `01_schema.sql` de novo, rode também o `03` e o `04` em seguida.
 5. Menu **Authentication → URL Configuration**: em **Site URL** coloque o endereço do site no Netlify (passo 2), por exemplo `https://gestao-clinica.netlify.app`.
 6. Menu **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave **anon public**.
 
@@ -101,3 +103,18 @@ clinica/
 - **Venda**: a secretária escolhe o paciente, o plano padrão (ou "Personalizado"), as datas de início e fim, as consultas incluídas, o profissional e o pagamento. O valor da venda entra no financeiro como um lançamento "Plano de acompanhamento".
 - **Consultas usadas**: ao lançar um atendimento de um paciente com plano ativo, aparece o botão do plano em "Particular ou convênio". Escolhendo o plano, a consulta entra com valor R$ 0 (já foi paga na venda) e é descontada do saldo. Também dá para registrar uma consulta direto na tela do plano.
 - **Alertas**: planos que terminam em até 15 dias ou sem consultas restantes aparecem em "Precisa de ação agora" e na aba "Precisam de atenção", com botão de mensagem de renovação pelo WhatsApp.
+
+### Como funciona o rastreio de pacientes
+- **Quem entra na lista** (menu Rastreio):
+  - **Sem retorno**: paciente particular (ou de plano) cuja última consulta foi há 45 dias ou mais.
+  - **Pós-procedimento**: último atendimento foi procedimento de dor ou medicina regenerativa há 30 dias ou mais (reavaliação).
+  - **Plano encerrado**: o plano terminou e o paciente não voltou depois.
+  - Pacientes com plano ativo ficam fora. Convênio fica fora, a não ser que seja ligado em Configurações.
+- **Contato**: o botão WhatsApp abre a mensagem pronta (editável no menu Mensagens, categoria "Rastreio") e em seguida pede o resultado:
+  - **Agendou**: sai da lista; volta se não consultar em 30 dias.
+  - **Sem resposta**: volta em 7 dias para nova tentativa.
+  - **Pediu para falar depois**: volta na data escolhida.
+  - **Não quer / número errado**: sai da lista até uma nova consulta.
+- **Filtros**: motivo, tempo sem vir (até 90, 90 a 180, mais de 180 dias), "só vieram 1 vez" e profissional.
+- **Resultados do mês**: contatos feitos, quantos agendaram e quantos voltaram a consultar.
+- Os prazos (45, 30 e 7 dias) mudam em Configurações → Clínica e repasse.

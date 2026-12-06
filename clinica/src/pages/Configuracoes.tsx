@@ -18,13 +18,18 @@ function AbaClinica() {
   const { cad, recarregarCadastros } = useApp()
   const toast = useToast()
   const c = cad.config
-  const [f, setF] = useState({ link: c?.link_controle_cirurgico || '', nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
+  const [f, setF] = useState({
+    rDias: String(c?.rastreio_dias ?? 45), rProc: String(c?.rastreio_proc_dias ?? 30), rConv: c?.rastreio_incluir_convenio ?? false,
+    rReap: String(c?.rastreio_reaparece_dias ?? 7),
+    link: c?.link_controle_cirurgico || '', nome_clinica: c?.nome_clinica || '', repasse: String(c?.repasse_medico_padrao ?? 70), nf: String(c?.nf_alerta_dias ?? 3), pend: String(c?.pendencia_prazo_dias ?? 2) })
   async function salvar() {
     const rep = Number(f.repasse)
     if (!(rep >= 0 && rep <= 100)) { toast('Repasse deve ser entre 0 e 100%', 'erro'); return }
     const { error } = await supabase.from('config').update({
       nome_clinica: f.nome_clinica.trim(), repasse_medico_padrao: rep, nf_alerta_dias: Number(f.nf) || 3,
-      pendencia_prazo_dias: Number(f.pend) || 2, link_controle_cirurgico: f.link.trim() || null, atualizado_em: new Date().toISOString(),
+      pendencia_prazo_dias: Number(f.pend) || 2, link_controle_cirurgico: f.link.trim() || null,
+      rastreio_dias: Number(f.rDias) || 45, rastreio_proc_dias: Number(f.rProc) || 30, rastreio_incluir_convenio: f.rConv,
+      rastreio_reaparece_dias: Number(f.rReap) || 7, atualizado_em: new Date().toISOString(),
     }).eq('id', 1)
     if (error) { toast(erroMsg(error), 'erro'); return }
     toast('Configurações salvas'); recarregarCadastros()
@@ -42,6 +47,11 @@ function AbaClinica() {
         <Campo rotulo="Endereço do Controle Cirúrgico (opcional)" dica="Seu aplicativo de cirurgias continua separado e sem alterações. Com o endereço aqui, aparece um atalho no menu do gestor." largo>
           <input type="url" placeholder="https://…" value={f.link} onChange={e => setF({ ...f, link: e.target.value })} />
         </Campo>
+        <div className="secao-titulo campo-largo">Rastreio de pacientes</div>
+        <Campo rotulo="Sem retorno após (dias)" dica="Particulares cuja última consulta foi há mais que isso."><input type="number" min={1} value={f.rDias} onChange={e => setF({ ...f, rDias: e.target.value })} /></Campo>
+        <Campo rotulo="Reavaliação pós-procedimento após (dias)" dica="Para procedimentos de dor e medicina regenerativa."><input type="number" min={1} value={f.rProc} onChange={e => setF({ ...f, rProc: e.target.value })} /></Campo>
+        <Campo rotulo="Tentar de novo quem não respondeu após (dias)"><input type="number" min={1} value={f.rReap} onChange={e => setF({ ...f, rReap: e.target.value })} /></Campo>
+        <label className="check"><input type="checkbox" checked={f.rConv} onChange={e => setF({ ...f, rConv: e.target.checked })} /> Incluir pacientes de convênio no rastreio</label>
       </div>
       <p className="mudo pequeno">O percentual é gravado em cada atendimento no momento do lançamento. Mudar aqui vale para os próximos lançamentos.</p>
       <button className="btn" onClick={salvar}>Salvar</button>

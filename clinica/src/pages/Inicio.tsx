@@ -29,14 +29,19 @@ function useAcoes() {
   const carregar = useCallback(async () => {
     const lista: Acao[] = []
     const vePend = eh('gestor', 'secretaria', 'medico')
-    const [pend, resolv, nfs, cirs, caixa, planos] = await Promise.all([
+    const [pend, resolv, nfs, cirs, caixa, planos, rastreio] = await Promise.all([
       vePend ? supabase.from('pendencias').select('*').in('status', ['aberta', 'em_resolucao']).neq('profissional_id', uid) : Promise.resolve({ data: [] }),
       vePend ? supabase.from('pendencias').select('*').eq('status', 'resolvida').is('ciente_em', null).gte('resolvido_em', addDias(hoje(), -15)) : Promise.resolve({ data: [] }),
       equipe ? supabase.from('notas_fiscais').select('*').neq('status', 'enviada_paciente') : Promise.resolve({ data: [] }),
       supabase.from('cirurgias').select('*, pacientes(nome, telefone)').in('etapa', ['indicada', 'autorizacao', 'a_agendar', 'agendada']),
       equipe ? supabase.from('caixa_fechamentos').select('id').eq('usuario_id', uid).eq('data', hoje()) : Promise.resolve({ data: [{}] }),
       equipe ? supabase.from('planos_resumo').select('*, pacientes(nome, telefone)').eq('status', 'ativo') : Promise.resolve({ data: [] }),
+      eh('gestor', 'secretaria') ? supabase.rpc('rastreio_pacientes') : Promise.resolve({ data: [] }),
     ])
+    const qtdRastreio = ((rastreio.data as unknown[]) || []).length
+    if (qtdRastreio > 0) {
+      lista.push({ chave: 'rastreio', tom: 'info', texto: `${qtdRastreio} paciente(s) para contatar no rastreio de retorno`, detalhe: 'particulares sem retorno, pós-procedimento e planos encerrados', link: '/rastreio' })
+    }
     for (const p of (resolv.data as Pendencia[]) || []) {
       if (p.criado_por === uid || eh('secretaria')) {
         lista.push({ chave: 'r' + p.id, tom: 'ok', texto: `Resolvida: ${p.tipo}${p.paciente_nome ? ' — ' + p.paciente_nome : ''}`, detalhe: `por ${nomeUsuario(p.resolvido_por)}`, link: '/pendencias?id=' + p.id })
@@ -54,6 +59,7 @@ function useAcoes() {
       }
     }
     for (const pl of (planos.data as Plano[]) || []) {
+      if (diasAte(pl.data_fim) < 0) continue // plano já vencido aparece no rastreio
       for (const a of alertasPlano(pl)) {
         lista.push({ chave: 'pl' + pl.id + a.texto, tom: a.tom === 'erro' ? 'aviso' : a.tom, texto: `Plano de ${pl.pacientes?.nome}: ${a.texto}`, detalhe: 'oportunidade de renovação', link: '/planos?id=' + pl.id })
       }

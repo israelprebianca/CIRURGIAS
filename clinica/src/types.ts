@@ -20,6 +20,10 @@ export interface Config {
   nf_alerta_dias: number
   pendencia_prazo_dias: number
   link_controle_cirurgico: string | null
+  rastreio_dias: number
+  rastreio_proc_dias: number
+  rastreio_incluir_convenio: boolean
+  rastreio_reaparece_dias: number
 }
 
 export interface Convenio { id: string; nome: string; prazo_pagamento_dias: number | null; ativo: boolean; ordem: number }
@@ -245,3 +249,38 @@ export interface Plano {
 }
 
 export interface PlanoUso { id: string; plano_id: string; data: string; atendimento_id: string | null; observacao: string | null; registrado_por: string; created_at: string }
+
+export type MotivoRastreio = 'sem_retorno' | 'pos_procedimento' | 'plano_encerrado'
+export type ResultadoContato = 'agendou' | 'sem_resposta' | 'retornar_depois' | 'nao_quer' | 'numero_errado' | 'outro'
+
+export interface RastreioItem {
+  paciente_id: string
+  nome: string
+  telefone: string | null
+  ultima_data: string | null
+  dias: number | null
+  ultimo_procedimento: string | null
+  ultima_categoria: Categoria | null
+  ultimo_tipo: string | null
+  profissional_id: string | null
+  visitas: number
+  motivo: MotivoRastreio
+  plano_nome: string | null
+  plano_fim: string | null
+  ultimo_contato_em: string | null
+  ultimo_contato_resultado: ResultadoContato | null
+  ultimo_contato_obs: string | null
+  tentativas: number
+}
+
+export interface ContatoRastreio {
+  id: string
+  paciente_id: string
+  motivo: string | null
+  canal: 'whatsapp' | 'ligacao' | 'outro'
+  resultado: ResultadoContato
+  retornar_em: string | null
+  observacao: string | null
+  usuario_id: string
+  created_at: string
+}
